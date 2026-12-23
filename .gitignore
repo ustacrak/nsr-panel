@@ -1,0 +1,17 @@
+dist/
+mobil/.derleme/
+__pycache__/
+.directory
+*.keystore
+# öğrenci verisi yanlışlıkla girmesin
+*.xls
+*.XLS
+*.xlsx
+*.pdf
+sinav-kayit.*
+nsr-yedek-*.json
+# kişisel deneme sitesi (sunucu adresi içerir)
+yayin/compose.yaml
+yayin/nginx.conf
+yayin/site.mjs
+yayin/yayinla.sh

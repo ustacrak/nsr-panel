@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:14px sans-serif;margin:0;background:#f4f6f5}header{background:#14665a;color:#fff;padding:10px}button,input{font-size:16px;margin:4px;padding:8px}pre{white-space:pre-wrap;margin:6px;font-size:12px}video{width:60%;background:#000}@media print{header,button,input,video{display:none}}</style></head>
+<body><header>NSR test sayfasi</header>
+<div><button id="b1" onclick="paylas()">paylas</button><button id="b2" onclick="yaz()">yazdir</button><button id="b3" onclick="kamera()">kamera</button><button id="b4" onclick="nsrGeriAc=true">geri-yut</button></div>
+<input id="f" type="file" multiple accept=".pdf,.xlsx,image/*"><br><input id="metin" placeholder="klavye deneme"><br><video id="v" autoplay muted playsinline></video>
+<pre id="log"></pre>
+<script>
+var nsrGeriAc=false;
+function L(s){document.getElementById('log').textContent+=s+'\n';console.log('NSRTEST '+s)}
+window.nsrGeri=function(){if(nsrGeriAc){nsrGeriAc=false;L('nsrGeri yutuldu');return true}return false};
+window.nsrDosya=function(ad,mime,url){fetch(url).then(r=>r.arrayBuffer()).then(b=>L('GELEN ad='+ad+' mime='+mime+' boyut='+b.byteLength+' url='+url)).catch(e=>L('GELEN hata '+e))};
+function b64(s){return btoa(unescape(encodeURIComponent(s)))}
+function paylas(){NSRMobil.paylas('Türkçe sınav/yerleşim.pdf','application/pdf',b64('%PDF-1.4 deneme'));L('paylas cagrildi')}
+function yaz(){NSRMobil.yazdir();L('yazdir cagrildi')}
+function kamera(){navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>{document.getElementById('v').srcObject=s;L('KAMERA ok '+s.getVideoTracks()[0].label)}).catch(e=>L('KAMERA hata '+e.name))}
+document.getElementById('f').onchange=function(e){L('SECILEN '+[...e.target.files].map(f=>f.name+':'+f.size).join(', '))};
+L('UA '+navigator.userAgent.slice(-40));
+L('secure='+isSecureContext+' origin='+location.origin);
+L('surum='+NSRMobil.surum());
+L('kayitYaz='+NSRMobil.kayitYaz('{"a":"çğış"}'));
+L('kayitOku='+NSRMobil.kayitOku());
+fetch('/Sistem/Kayit/sinav-kayit.txt').then(r=>r.text()).then(t=>L('fetch kayit='+t));
+fetch('/yok').then(r=>L('fetch /yok durum='+r.status));
+fetch('http://example.com/').then(r=>L('http alt istek durum='+r.status)).catch(e=>L('http alt istek engellendi'));
+L('kaydet='+NSRMobil.kaydet('Çeşit: sınav?.pdf','application/pdf',b64('%PDF-1.4 kayit')));
+indexedDB.open('t',1).onsuccess=e=>L('idb ok');
+document.documentElement.setAttribute('data-hazir','');
+</script></body></html>

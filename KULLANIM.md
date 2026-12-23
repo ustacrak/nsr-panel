@@ -1,0 +1,63 @@
+# NSR Panel: kullanım
+
+| Klasördeki | Ne işe yarar |
+|---|---|
+| `NSR Panel.html` | Panel. Çift tıkla, açılır. |
+| `Dosyalar` | **Gelen**: panele vereceklerin (öğrenci Excel'i, taranmış PDF). **Giden**: panelin hazırladıkları (Excel, PDF, Okulizyon dosyası). |
+| `Sistem` | Kayıtlar. Girmene gerek yok. |
+
+Klasörün tamamını birlikte taşı. İçinde öğrenci adları vardır, herkese açık yere koyma.
+
+## Açılış
+1. Zip geldiyse önce **klasöre çıkar**. Masaüstü'nde kendi klasörü içinde dursun.
+2. `NSR Panel.html` dosyasını **Chrome ya da Edge** ile aç, **Klasörü seç**'e bas, bu klasörü seç, tarayıcı sorunca **İzin ver**'e bas (seçili gelen düğme "İzin Verme"dir, dikkat).
+3. Sonraki açılışlarda yalnız **Başla** → **İzin ver**. Her değişiklik klasöre kendiliğinden kaydedilir.
+
+**Firefox ve Safari** klasöre yazamaz: bilgiler o tarayıcıda saklanır. **Klasörü oku** ile Gelen klasöründekiler alınır, hazırlanan dosyalar İndirilenler'e iner. Bilgisayar değiştirmeden önce **Kayıt dosyasını indir**, inen dosyayı `Sistem/Kayit` içine koy.
+
+## Öğrenci listesi
+e-Okul'dan sınıf listelerini Excel olarak indir (`OOG01001R020…XLS`), olduğu gibi `Dosyalar/Gelen` içine koy. Hepsi birlikte okunur. Yeni liste gelince eskisini sil. e-Okul yoksa `ogrenci-listesi.xlsx` dosyasını doldur.
+
+## Sınav
+1. **Salonlar**: bir salon çiz, **Çoğalt** ile diğerlerini oluştur.
+2. **Yeni sınav** → tür, gün, şubeler, oturma kuralı → **Yerleştir**. Panel eski sınavlara bakar, herkesi daha önce oturmadığı yere koyar; bu yüzden eski sınavları silme.
+3. **Yazdır**: salon krokisi, şube listesi, optik form. Altta beş tasarımdan birini seç; hepsi renksiz yazıcıda da okunur. Yazdırırken ölçek **%100** olsun, "sayfaya sığdır" seçme.
+
+| Oturma kuralı | Ne yapar |
+|---|---|
+| Bütün şubeler karışsın | Hepsi aynı salonlarda karışır. |
+| Seçtiğim sınıflar ayrı, diğerleri karışsın | Örneğin 12'ler 12'lerle, kalanlar karışık. |
+| Her sınıf kendi arasında karışsın | Her salonda tek sınıf düzeyi. |
+| Yan yana farklı sınıflar otursun | 9'un yanına 10, 11 ya da 12. |
+
+Bu dördünde aynı şubeden olanlar yan yana gelmez.
+
+## Yoklama
+1. Gözetmen, krokide gelmeyenin **yok** kutusunu karalar, bitince alttaki kutuyu da işaretler.
+2. **Tara** → **Kamerayı aç**, kâğıdı göster. Panel sınavı ve salonu QR'dan anlar, kendisi çeker. PDF ya da fotoğraf da yüklenir; `Dosyalar/Gelen` içine konan PDF kendiliğinden okunur.
+3. Sınav → **Yoklama ve optik**: kim girdi, kim girmedi. Emin olamadıklarını "Bakılacak" diye ayırır; elle düzeltirsin.
+
+Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
+
+## Optik ve Okulizyon
+1. **Yazdır → Optik formlar**: her öğrencinin adı basılı form. Soru sayısı sınavı düzenlerken değişir (TYT, AYT, YDT, LGS hazır).
+2. Formları **Tara** ile okut.
+3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**.
+
+### Yayınevinin kendi optiği
+1. **Tara** → "Ne tarıyorsun?" bölümünden sınavı seç, kamerayı aç, ilk formu göster (dolu olabilir), **Bu formu tanıt**'a bas.
+2. Panel sırayla sorar: numara nerede, isim hangi kutuda, kitapçık nerede, dersler nerede. Yuvarlakların etrafına kutu çiz. Turuncu daireler yuvarlaklara oturmuyorsa uçtaki noktaları sürükle, soru sayısını düzelt.
+3. Sonunda okuduğunu gösterir. Doğruysa forma ad verip kaydet.
+4. Sonrakileri yalnız kameraya göster, peş peşe okunur. Başka yayınevinin formu gelince onu da bir kez tanıt; panel hangisi olduğunu kendisi seçer. **paylaş** ile form tanımını başka cihaza verebilirsin.
+
+Panel emin olamadığı kareyi yanlış okumak yerine bekletir: kâğıdı düz tut, gölge düşürme.
+
+Okulun kendi optik okuyucusunun `.txt` dosyası da **Optik okuyucu dosyası yükle** ile alınır.
+
+## Telefon uygulaması
+`NSR-Panel.apk` aynı paneldir. Kâğıtları telefonla tara, **PDF paylaş** ile bilgisayara gönder, `Dosyalar/Gelen` içine koy. Sonucu telefonda da görmek istersen bilgisayarda Ayarlar → **Yedek indir**, dosyayı telefonda NSR Panel ile aç.
+
+## Sorun olursa
+- **Klasöre kaydedilmiyor**: üstteki düğmeye bas. Panel zip'in içinden ya da doğrudan Masaüstü'nden açıldıysa klasöre taşı.
+- **Kâğıt okunmuyor**: dört köşedeki siyah kareler ve QR karede olsun, üstüne gölge düşmesin.
+- **Bilgisayar değişti**: klasörün tamamını kopyala.

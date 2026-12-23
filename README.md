@@ -1,0 +1,55 @@
+# NSR Panel
+
+Okullar için sınav paneli: öğrencileri salonlara yerleştirir, yoklamalı oturma planı ve optik form basar, kâğıtları telefon kamerasıyla okur, Okulizyon'a yüklenecek dosyayı hazırlar.
+
+**Tek HTML dosyası. Kurulum yok, sunucu yok, hesap yok.** Öğrenci bilgisi bilgisayardan çıkmaz.
+
+![Yoklama ve optik ekranı](belge/yoklama.png)
+
+| | |
+|---|---|
+| Yerleştirme | Yedi oturma kuralı; aynı şube yan yana gelmez, herkes her sınavda farklı salona düşer |
+| Liste | e-Okul sınıf listesi raporları (`.XLS`) olduğu gibi okunur |
+| Baskı | Beş tasarım, hepsi siyah beyazda da ayırt edilir |
+| Okuma | QR + köşe işaretleri; yoklama ve optik tarayıcının içinde, internetsiz okunur |
+| Yayınevi optikleri | Yeni form bir kez üstünde işaretlenerek tanıtılır, sonrakiler kameradan kendiliğinden okunur |
+| Çıktı | Yoklama Excel'i, sabit sütunlu optik `.txt` (Okulizyon), taranmış PDF |
+
+![Beş tasarım](belge/tasarimlar.png)
+
+## Kullanım
+[Son sürümden](../../releases/latest) `NSR-Panel.zip` dosyasını indir, klasöre çıkar, `NSR Panel.html` dosyasını aç. Ayrıntı: [KULLANIM.md](KULLANIM.md). Android için aynı yerde `NSR-Panel.apk` var.
+
+Chrome ve Edge klasöre kendiliğinden kaydeder. Firefox, Safari ve telefon tarayıcıları kaydı tarayıcıda tutar.
+
+## Geliştirme
+Bağımlılık kurulmaz; Node 22+ yeter.
+
+```sh
+node derle.mjs                      # src/ → dist/NSR-Panel/
+node --test test/*.test.mjs         # birim testleri
+python test/duman.py                # tarayıcı testleri (playwright)
+python test/tara.py                 # bas → işaretle → oku → dosya (playwright, ffmpeg, poppler)
+python test/tanit-ui.py             # yayınevi formunu tanıt → kameradan oku
+python test/sablon.py               # yayınevi formu okuma doğruluğu (opencv)
+python test/okuma.py …              # okuyucu doğruluğu, bozulmuş sahte fotoğraflarla (opencv)
+mobil/derle.sh                      # Android uygulaması (Gradle'sız)
+```
+
+| Dosya | İş |
+|---|---|
+| `src/motor.js` | Yerleştirme, Excel satırlarını anlama |
+| `src/kagit.js` | Basılan kâğıdın milimetrik düzeni (basan da okuyan da bunu kullanır) |
+| `src/okuyucu.js` | Fotoğraftan QR, işaret, kutu ve şık okuma |
+| `src/sablon.js`, `src/tanit.js` | Yayınevi formunu tanıtma, hizalama ve okuma |
+| `src/katilim.js` | Kim girdi, optik dosyası |
+| `src/depo.js` | Kayıt: tarayıcı deposu + klasör |
+| `src/arayuz.js`, `src/tara.js` | Ekranlar |
+
+Gerçek öğrenci verisini depoya, hata kaydına ya da ekran görüntüsüne koyma. Testler uydurma adlar üretir.
+
+## Sürüm çıkarma
+`surum.json` içindeki sürümü artır, `v1.2.3` biçiminde etiketle. GitHub Actions zip'i yayımlar ve `yayin` dalını günceller; açık paneller yeni sürümü görüp kullanıcıya sorar.
+
+## Lisans
+MIT. İçindeki kitaplıklar: [SheetJS](https://sheetjs.com) ve [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
