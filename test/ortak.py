@@ -99,7 +99,7 @@ class Sonuclar:
 def sayfa_izle(sayfa, konsol, ag, pencereler):
     sayfa.on('console', lambda m: konsol.append(m.type + ': ' + m.text) if m.type in ('error', 'warning') else None)
     sayfa.on('pageerror', lambda e: konsol.append('pageerror: ' + str(e)))
-    sayfa.on('request', lambda r: ag.append(r.url) if not re.match(r'^(http://127\.0\.0\.1|file|data|blob):', r.url) else None)
+    sayfa.on('request', lambda r: ag.append(r.url) if not re.match(r'^(http://127\.0\.0\.1|file|data|blob):|^https://raw\.githubusercontent\.com/ustacrak/nsr-panel/yayin/surum\.json$', r.url) else None)
     sayfa.on('dialog', lambda d: d.accept() if d.type == 'beforeunload' else (pencereler.append(d.message), d.dismiss()))
 
 

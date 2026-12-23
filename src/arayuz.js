@@ -1867,7 +1867,10 @@
     kok.append(h('div', { sinif: 'blok tehlike-blok' }, h('h2', null, 'Her şeyi sil'),
       h('p', { sinif: 'ipucu' }, 'Salonlar, öğrenciler ve sınavlar silinir. Önce yedek indirmeni öneririz.'),
       h('button', { type: 'button', sinif: 'dugme tehlike', 'data-test': 'hepsini-sil', onclick: hepsiniSil }, 'Her şeyi sil')));
-    kok.append(h('p', { sinif: 'ikincil' }, 'NSR Panel ' + globalThis.Guncelle.surum));
+    kok.append(h('p', { sinif: 'ikincil' }, 'NSR Panel ' + globalThis.Guncelle.surum + ' ', h('button', { type: 'button', sinif: 'bag', 'data-test': 'guncelle-bak', onclick: async () => {
+      const s = await globalThis.Guncelle.kontrol(true);
+      if (s === false) bildir('Bakılamadı. İnternet bağlantısını kontrol et.'); else if (s) { guncelleGoster(s); window.scrollTo(0, 0); } else bildir('En yeni sürüm sende: ' + globalThis.Guncelle.surum);
+    } }, 'Güncelleme var mı bak')));
     return kok;
   }
 

@@ -11,14 +11,17 @@
     for (let i = 0; i < 3; i++) if ((p[i] || 0) !== (q[i] || 0)) return (p[i] || 0) > (q[i] || 0);
     return false;
   }
-  async function kontrol() {
-    if (!kok() || !navigator.onLine || document.querySelector('meta[name="sinav-deneme"]')) return null;
+  // → yeni sürüm | null (yok) | elle bakılırken ulaşılamadıysa false
+  async function kontrol(elle) {
+    const olmadi = elle ? false : null;
+    if (!kok() || !navigator.onLine || document.querySelector('meta[name="sinav-deneme"]')) return olmadi;
     try {
       const r = await fetch(kok() + 'surum.json', { cache: 'no-store', signal: AbortSignal.timeout(6000) });
-      const s = r.ok ? await r.json() : null;
+      if (!r.ok) return olmadi;
+      const s = await r.json();
       if (!s || !/^\d+\.\d+\.\d+$/.test(s.surum) || !yeniMi(s.surum, surum)) return null;
       return { surum: s.surum, not: String(s.not || '').slice(0, 120), dosyalar: s.dosyalar || [], sayfa: 'https://github.com/' + depo + '/releases/latest' };
-    } catch (e) { return null; }
+    } catch (e) { return olmadi; }
   }
   async function uygula(s) {
     const D = globalThis.Depo, yazilacak = [];
