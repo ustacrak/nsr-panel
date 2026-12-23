@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install openpyxl
       - run: node --test test/*.test.mjs
       - run: node derle.mjs && python3 yayin/zip.py && node yayin/paket.mjs
       - name: Etiket ile surum.json aynı mı

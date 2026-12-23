@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import '../src/xlsx.js';
 import '../src/motor.js';
 
@@ -10,7 +11,7 @@ vm.runInThisContext(readFileSync(new URL('../src/kitaplik/xlsx.core.min.js', imp
 await import('../src/oku.js');
 const { ExcelOku, Motor, Xlsx } = globalThis;
 
-const GECICI = '/tmp/claude-1000/s/764943906899/scratchpad/motor/oku-test';
+const GECICI = tmpdir() + '/nsr-oku-test';
 rmSync(GECICI, { recursive: true, force: true });
 mkdirSync(GECICI, { recursive: true });
 const DOSYA = GECICI + '/dosyalar', XLS = GECICI + '/xls', METIN = GECICI + '/metin';

@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import '../src/xlsx.js';
 import '../src/motor.js';
 
 const { Xlsx, Motor } = globalThis;
-const GECICI = '/tmp/claude-1000/s/764943906899/scratchpad/motor';
+const GECICI = tmpdir() + '/nsr-xlsx-test';
 mkdirSync(GECICI, { recursive: true });
 
 const OKU = `
