@@ -233,14 +233,14 @@
   }
 
   // Kâğıdı düz A4'e çevirir → RGBA (w × h)
-  function duzlestir(k, resim, w, h) {
-    const q = new Uint8ClampedArray(w * h * 4), W = resim.width, H = resim.height, s = resim.data;
+  function duzlestir(k, resim, w, h) { // resim: RGBA ya da gri {g, w, h}
+    const gri = resim.g, n = gri ? 1 : 4, q = new Uint8ClampedArray(w * h * 4), W = gri ? resim.w : resim.width, H = gri ? resim.h : resim.height, s = gri || resim.data;
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
       const p = k.yer((x + 0.5) * K.EN / w, (y + 0.5) * K.BOY / h), a = Math.floor(p[0]), b = Math.floor(p[1]);
       q[i + 3] = 255;
       if (a < 0 || b < 0 || a >= W - 1 || b >= H - 1) { q[i] = q[i + 1] = q[i + 2] = 255; continue; }
-      const fx = p[0] - a, fy = p[1] - b, j = (b * W + a) * 4, j2 = j + W * 4;
-      for (let z = 0; z < 3; z++) q[i + z] = (s[j + z] * (1 - fx) + s[j + 4 + z] * fx) * (1 - fy) + (s[j2 + z] * (1 - fx) + s[j2 + 4 + z] * fx) * fy;
+      const fx = p[0] - a, fy = p[1] - b, j = (b * W + a) * n, j2 = j + W * n, al = (z) => (s[j + z] * (1 - fx) + s[j + n + z] * fx) * (1 - fy) + (s[j2 + z] * (1 - fx) + s[j2 + n + z] * fx) * fy;
+      if (gri) q[i] = q[i + 1] = q[i + 2] = al(0); else for (let z = 0; z < 3; z++) q[i + z] = al(z);
     }
     return q;
   }

@@ -376,6 +376,7 @@
       else if (r.ekran === 'tara') ic = globalThis.Tara.taraEkrani();
       else if (r.ekran === 'form') ic = globalThis.Tanit.formEkrani();
       else if (r.ekran === 'katilim') ic = globalThis.Tara.katilimEkrani(r.id);
+      else if (r.ekran === 'eksik') ic = globalThis.Tara.eksikEkrani(r.id);
       else ic = sinavlarEkrani();
     } catch (e) {
       console.error(e);
@@ -412,7 +413,7 @@
   function baslikGuncelle() {
     if (!veri) return;
     const r = yol();
-    const aktif = { sinav: 'sinavlar', sonuc: 'sinavlar', katilim: 'sinavlar', form: 'tara', salon: 'salonlar' }[r.ekran] || r.ekran;
+    const aktif = { sinav: 'sinavlar', sonuc: 'sinavlar', katilim: 'sinavlar', form: 'tara', eksik: 'tara', salon: 'salonlar' }[r.ekran] || r.ekran;
     $('.marka').textContent = veri.okul || 'NSR Panel';
     document.querySelectorAll('#ust [data-sekme]').forEach((a) => {
       if (a.dataset.sekme === aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

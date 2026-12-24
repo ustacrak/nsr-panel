@@ -211,6 +211,9 @@
     if (ad) ad.tur = 'ad';
     const no = b.filter((z) => !z.tur && z.satir === 10 && z.sutun >= 3 && z.sutun <= 10).sort((p, q) => ust(p) - ust(q))[0];
     if (no) no.tur = 'no';
+    // öteki kimlik bölümleri ölçülerinden bellidir
+    const tek = (tur, uy) => { const z = b.filter((q) => !q.tur && uy(q)).sort((p, q) => ust(p) - ust(q) || sol(p) - sol(q))[0]; if (z) { z.tur = tur; z.ad = tur; } };
+    tek('tc', (z) => z.satir === 10 && z.sutun === 11); tek('sube', (z) => z.sutun <= 2 && z.satir >= 8 && z.satir <= 29); tek('sinif', (z) => z.sutun === 1 && z.satir >= 4 && z.satir <= 6); tek('grup', (z) => z.satir === 10 && z.sutun === 3);
     const ders = b.filter((z) => !z.tur && (z.sutun === 5 || z.sutun === 4) && z.satir >= 5 && z.satir !== 10 || (!z.tur && z.sutun === 5 && z.satir === 10));
     const cok = ders.length ? ortanca(ders.map((z) => z.sutun)) : 5;
     const D = ders.filter((z) => z.sutun === cok).sort((p, q) => (Math.abs(ust(p) - ust(q)) > 60 ? ust(p) - ust(q) : sol(p) - sol(q)));

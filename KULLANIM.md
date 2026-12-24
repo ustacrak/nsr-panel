@@ -41,19 +41,25 @@ Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
 
 ## Optik ve Okulizyon
 1. **Yazdır → Optik formlar**: her öğrencinin adı basılı form. Soru sayısı sınavı düzenlerken değişir (TYT, AYT, YDT, LGS hazır).
-2. Formları **Tara** ile okut.
+2. Formları **Tara** ile okut, sonra **Eksik yoklaması**'na bak.
 3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**.
 
 ### Okuma hatasını düzeltme
-Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıttaki satırı görür, doğru şıkka dokunursun. Öğrenci numarası ve kitapçık da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.
+Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıttaki satırı görür, doğru şıkka dokunursun. Öğrenci numarası, kitapçık, T.C., sınıf/şube, alan, oturum da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.
 
 ### Yayınevinin kendi optiği
-1. **Tara** → "Ne tarıyorsun?" bölümünden sınavı seç, kamerayı aç, ilk formu göster (dolu olabilir), **Bu formu tanıt**'a bas.
-2. Panel kâğıdı düzleştirir, bölümleri kendisi bulur ve ne olduklarını tahmin eder. Yanlış ya da **?** olan kutuya dokun, ne olduğunu seç: Numara, İsim, Kitapçık, Ders, Kullanma. Soru sayısı yanlışsa **Sayı yanlış**, bulunamayan bölüm varsa **Eksik bölüm ekle**. Sonra **Doğru, devam**.
-3. Sonunda okuduğunu gösterir. Doğruysa forma ad verip kaydet.
-4. Kamera açıkken kâğıtları sırayla önünden geçir, düğmeye basma. Kaydedilenin üstünde **✓** ve öğrencinin adı çıkar, sıradakine geç. Turuncu ✓: kaydedildi ama bakılacak soru var. Başka yayınevinin formu gelince onu da bir kez tanıt; panel hangisi olduğunu kendisi seçer. **paylaş** ile form tanımını başka cihaza verebilirsin.
+**ProNET YKS-1** hazır gelir, tanıtman gerekmez. Başka bir form için bir kez:
+1. **Tara** → kamerayı aç, ilk formu göster (dolu olabilir), **Bu formu tanıt**'a bas.
+2. Panel kâğıdı düzleştirir, bölümleri kendisi bulur ve ne olduklarını tahmin eder. Yanlış ya da **?** olan kutuya dokun, ne olduğunu seç: Numara, İsim, Kitapçık, Ders, T.C., Sınıf, Şube, Alan, Oturum, Grup no, Kullanma. Soru sayısı yanlışsa **Sayı yanlış**, bulunamayan bölüm varsa **Eksik bölüm ekle**. Sonra **Doğru, devam**.
+3. Sonunda okuduğunu gösterir. Doğruysa forma ad verip kaydet. **paylaş** ile form tanımını başka cihaza verebilirsin.
 
-Panel emin olamadığı kareyi yanlış okumak yerine bekletir: kâğıdı düz tut, gölge düşürme.
+### Art arda tarama
+1. **Tara** → **Kamerayı aç**. Kâğıtları önünden geçir, düğmeye basma. Tek kare yetmezse panel aynı kâğıdın farklı karelerini birleştirir.
+2. Tik beklemeden sıradakine geçebilirsin: önceki kâğıdın kareleri arkada okunur, bulunan öğrenciye yazılır. Sol üstte kaç kâğıt okunduğu ve arkada kaç kâğıt kaldığı yazar. Yeşil ✓ tamam, turuncu ✓ kaydedildi ama bakılacak soru var.
+3. Sınavı panel kendisi bulur; bulamazsa bir kez sorar, bekleyen kâğıtlar cevabından sonra yerleşir.
+4. Bitince **Eksik yoklaması**: optiği okunmayan öğrenciler salon salon çıkar, **Girmedi** ya da **Girdi** dersin. Sahibi bulunamayan kâğıdı oradan öğrenciye bağlarsın.
+
+Bir öğrencinin başka cevaplı ikinci kâğıdı gelirse panel üstüne yazmaz, kimin olduğunu sorar. Kâğıdı düz tut; karanlıkta **Işık** düğmesini aç (telefon destekliyorsa).
 
 Okulun kendi optik okuyucusunun `.txt` dosyası da **Optik okuyucu dosyası yükle** ile alınır.
 

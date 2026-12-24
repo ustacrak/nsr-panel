@@ -2,7 +2,7 @@
    veri.sablonlar: [{id, ad, w, h, ref (düz gri JPEG, base64), alanlar}] */
 (function () {
   'use strict';
-  const S = globalThis.Sablon, N = () => globalThis.NSR, h = (...a) => N().h(...a);
+  const S = globalThis.Sablon, L = globalThis.Kilit, N = () => globalThis.NSR, h = (...a) => N().h(...a);
   const hazir = new Map(); // id → Sablon.yukle sonucu
   let w = null; // açık sihirbaz: {ref, resim, kip: 'bekle'|'sec'|'ciz'|'ayar'|'son', bolumler: [alan], secili, …}
 
@@ -16,6 +16,7 @@
   }
   async function yukle(s) {
     if (hazir.has(s.id)) return hazir.get(s.id);
+    if (s.hazir) { const F = S.yukle(s, globalThis.Hazir.liste().find((x) => x.sablon.id === s.id).ref); hazir.set(s.id, F); return F; }
     const b = await createImageBitmap(new Blob([Uint8Array.from(atob(s.ref), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
     const c = document.createElement('canvas'); c.width = s.w; c.height = s.h;
     c.getContext('2d', { willReadFrequently: true }).drawImage(b, 0, 0, s.w, s.h);
@@ -24,12 +25,13 @@
     return F;
   }
   const liste = () => N().veri().sablonlar || [];
+  const tumu = () => liste().concat(globalThis.Hazir.liste().map((x) => x.sablon)); // hocanın tanıttıkları + baştan bilinenler
 
   // ---------- tanıtma ----------
   // Panel kâğıdı düzleştirip bölümleri kendisi bulur; hoca kutuya dokunup ne olduğunu seçer.
   const DERSLER = ['Türkçe', 'Sosyal Bilimler', 'Temel Matematik', 'Fen Bilimleri', 'Edebiyat - Sosyal 1', 'Sosyal Bilimler 2', 'Matematik', 'Yabancı Dil', 'İnkılap Tarihi', 'Din Kültürü'];
-  const TUR = { no: 'Numara', ad: 'İsim', kitapcik: 'Kitapçık', cevap: 'Ders' };
-  const RENK = { no: '#1d4ed8', ad: '#7e22ce', kitapcik: '#be185d', cevap: '#14655b', '': '#6b7280' };
+  const TUR = { no: 'Numara', ad: 'İsim', kitapcik: 'Kitapçık', cevap: 'Ders', tc: 'T.C.', sinif: 'Sınıf', sube: 'Şube', alan: 'Alan', oturum: 'Oturum', grup: 'Grup no' };
+  const RENK = { no: '#1d4ed8', ad: '#7e22ce', kitapcik: '#be185d', cevap: '#14655b', tc: '#0e7490', sinif: '#4d7c0f', sube: '#4d7c0f', alan: '#92400e', oturum: '#92400e', grup: '#0e7490', '': '#6b7280' };
   // Düzleştirme ve arama birkaç saniye sürer: ekran donmasın diye işçide yapılır, olmazsa burada
   function incele(resim) {
     return new Promise((coz, at) => {
@@ -67,10 +69,10 @@
   }
   // Kayda girecek alanlar: aynı adlı ders parçaları soldan sağa, yukarıdan aşağıya sıralanır
   function alanlar() {
-    const sira = { no: 0, ad: 1, kitapcik: 2, cevap: 3 };
+    const sira = Object.keys(TUR);
     return w.bolumler.filter((a) => a.tur).map((a) => Object.assign({}, a, { ad: a.ad || a.tur, x0: a.kose[0][0], y0: a.kose[0][1], x1: a.kose[2][0], y1: a.kose[2][1],
-      ters: a.tur === 'no' ? a.sutun === 10 && a.satir !== 10 : a.tur === 'ad' ? a.sutun >= 26 && a.satir < 26 : a.tur === 'cevap' ? a.satir <= 5 && a.sutun > 5 : false }))
-      .sort((p, q) => sira[p.tur] - sira[q.tur] || (Math.abs(p.y0 - q.y0) > 60 ? p.y0 - q.y0 : p.x0 - q.x0));
+      ters: ['no', 'tc', 'grup'].includes(a.tur) ? a.sutun === 10 && a.satir !== 10 : a.tur === 'ad' ? a.sutun >= 26 && a.satir < 26 : a.tur === 'cevap' ? a.satir <= 5 && a.sutun > 5 : false }))
+      .sort((p, q) => sira.indexOf(p.tur) - sira.indexOf(q.tur) || (Math.abs(p.y0 - q.y0) > 60 ? p.y0 - q.y0 : p.x0 - q.x0));
   }
   function kutuCiz(x, y, gen, boy) { // elle çizilen kutudan yeni bölüm
     const z = S.izgaraBul(w.ref, x, y, gen, boy);
@@ -160,7 +162,7 @@
     if (w.kip === 'son') {
       const r = w.sonuc;
       koy(h('h1', null, 'Doğru okudum mu?'), h('p', { sinif: 'ipucu' }, 'Mavi halkalar bu formda gördüğüm işaretler. Doğruysa forma ad ver ve kaydet; sonrakileri yalnız kameraya göster.'),
-        h('table', { sinif: 'tablo', 'data-test': 'tanit-sonuc' }, h('tbody', null, [['Numara', r.no || '—'], ['İsim', r.ad || '—'], ['Kitapçık', r.kitapcik || '—']].concat(r.bolumler.map((b, i) => [b.ad + ' (' + b.soru + ')', r.cevaplar[i].replace(/ /g, '·')])).map(([p, q]) => h('tr', null, h('td', null, p), h('td', { sinif: 'cevap-yazi' }, q))))),
+        h('table', { sinif: 'tablo', 'data-test': 'tanit-sonuc' }, h('tbody', null, [['Numara', r.no || '—'], ['İsim', r.ad || '—'], ['Kitapçık', r.kitapcik || '—']].concat(['tc', 'sinif', 'sube', 'alan', 'oturum', 'grup'].filter((t) => w.bolumler.some((b) => b.tur === t)).map((t) => [TUR[t], r[t] || '—']), r.bolumler.map((b, i) => [b.ad + ' (' + b.soru + ')', r.cevaplar[i].replace(/ /g, '·')])).map(([p, q]) => h('tr', null, h('td', null, p), h('td', { sinif: 'cevap-yazi' }, q))))),
         h('div', { sinif: 'eylemler' }, h('input', { type: 'text', value: w.ad, placeholder: 'Formun adı, örnek: X Yayınları TYT', 'aria-label': 'Formun adı', 'data-test': 'form-adi', oninput: (e) => { w.ad = e.target.value; } }),
           dugme('Kaydet', kaydet, { sinif: 'dugme ana-dugme', 'data-test': 'tanit-kaydet' }), bag('Yanlış, geri dön', kipe('sec'), { 'data-test': 'tanit-geri' })));
     } else if (w.kip === 'ciz') {
@@ -173,7 +175,7 @@
     } else if (a) {
       const sec = (t, ad) => h('button', { type: 'button', sinif: 'tur-sec' + (a.tur === t ? ' secili' : ''), 'aria-pressed': String(a.tur === t), 'data-test': 'tur-' + (t || 'yok'), onclick: () => turVer(a, t) }, ad);
       const adlar = [...new Set(DERSLER.concat(dersler().map((b) => b.ad)))];
-      koy(h('h1', { 'data-test': 'tanit-soru' }, 'Bu bölüm ne?'), h('div', { sinif: 'tur-liste', role: 'group', 'aria-label': 'Bölümün türü' }, sec('no', 'Numara'), sec('ad', 'İsim'), sec('kitapcik', 'Kitapçık'), sec('cevap', 'Ders'), sec('', 'Kullanma')),
+      koy(h('h1', { 'data-test': 'tanit-soru' }, 'Bu bölüm ne?'), h('div', { sinif: 'tur-liste', role: 'group', 'aria-label': 'Bölümün türü' }, sec('no', 'Numara'), sec('ad', 'İsim'), sec('kitapcik', 'Kitapçık'), sec('cevap', 'Ders'), ['tc', 'sinif', 'sube', 'alan', 'oturum', 'grup'].map((t) => sec(t, TUR[t])), sec('', 'Kullanma')),
         a.tur === 'cevap' ? h('div', { sinif: 'eylemler' }, h('select', { 'aria-label': 'Hangi ders', 'data-test': 'ders-sec', onchange: (e) => { if (e.target.value === '*') { a.ad = ''; a.baska = true; } else { a.ad = e.target.value; a.baska = false; } N().ciz(); } }, adlar.filter(Boolean).map((d) => h('option', { value: d, selected: !a.baska && d === a.ad }, d)), h('option', { value: '*', selected: !!a.baska }, 'Başka ad…')),
           a.baska ? h('input', { type: 'text', value: a.ad, placeholder: 'Dersin adı', 'aria-label': 'Dersin adı', 'data-test': 'ders-adi', oninput: (e) => { a.ad = e.target.value.trim(); cizim(); } }) : null) : null,
         a.tur === 'no' ? h('div', { sinif: 'eylemler' }, h('select', { 'aria-label': 'En üstteki rakam', 'data-test': 'ilk-rakam', onchange: (e) => { a.ilk = Number(e.target.value); } }, h('option', { value: '0', selected: !a.ilk }, 'En üstte 0'), h('option', { value: '1', selected: a.ilk === 1 }, 'En üstte 1'))) : null,
@@ -191,7 +193,7 @@
     setTimeout(cizim, 0);
     return kok;
   }
-  const dene = () => S.oku(S.yukle({ alanlar: alanlar() }, w.ref), S.kendisi(w.ref));
+  const dene = () => { const F = S.yukle({ alanlar: alanlar() }, w.ref); return L.karar(F, L.kendisi(F)); };
   async function kaydet() {
     const veri = N().veri(), ad = w.ad.trim() || 'Form ' + (liste().length + 1);
     const b = await new Promise((coz) => w.resim.toBlob(coz, 'image/jpeg', 0.72));
@@ -205,19 +207,7 @@
     if (bitti) bitti(y);
   }
 
-  // ---------- okuma ----------
-  // Fotoğraftaki form hangisi? En çok benzeyen tanıtılmış form → {sablon, F, kaba} ya da null
-  async function bul(r, once) {
-    let en = null;
-    for (const s of liste().slice().sort((a, b) => (b.id === once) - (a.id === once))) {
-      const F = await yukle(s), kaba = S.kabaca(F, r);
-      if (kaba.puan > 0.2 && (!en || kaba.puan > en.kaba.puan)) en = { sablon: s, F, kaba };
-      if (en && en.kaba.puan > 0.4 && en.sablon.id === once) break;
-    }
-    return en;
-  }
-  function oku(b, r) { return S.oku(b.F, S.hizala(b.F, r, b.kaba)); }
-
+  // ---------- kimin kâğıdı ----------
   // Okunan numara/isimden öğrenciyi bulur → {og, uyari}
   const sade = (s) => String(s).toLocaleUpperCase('tr').replace(/İ/g, 'I').replace(/Ç/g, 'C').replace(/Ğ/g, 'G').replace(/Ö/g, 'O').replace(/Ş/g, 'S').replace(/Ü/g, 'U').replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim();
   function fark(a, b) { // düzenleme uzaklığı
@@ -225,16 +215,26 @@
     for (let i = 1; i <= a.length; i++) { const y = [i]; for (let j = 1; j <= b.length; j++) y[j] = Math.min(o[j] + 1, y[j - 1] + 1, o[j - 1] + (a[i - 1] !== b[j - 1])); o = y; }
     return o[b.length];
   }
-  function ogrenciBul(ogrenciler, no, ad) {
-    const a = sade(ad), uzak = (o) => { const b = sade(o.ad); return Math.min(fark(a, b), fark(a, b.slice(0, Math.max(a.length, 6)))); }; // formda yer yetmeyip kesilmiş ad
-    const n = no && ogrenciler.find((o) => o.no === no);
-    if (n) return { og: n, uyari: a.length > 3 && uzak(n) > Math.max(3, a.length * 0.4) ? 'Numara ' + n.ad + ' adına kayıtlı ama formda "' + ad + '" yazıyor' : '' };
-    if (a.length < 4) return { og: null, uyari: '' };
-    const s = ogrenciler.map((o) => [uzak(o), o]).sort((p, q) => p[0] - q[0]);
-    if (s[0] && s[0][0] <= Math.max(1, a.length * 0.2) && (!s[1] || s[1][0] > s[0][0])) return { og: s[0][1], uyari: no ? 'Numara (' + no + ') listede yok, isimden bulundu' : '' };
+  // kr: Kilit.karar sonucu. Numara, silik haneli numara, isim ve sınıf birlikte değerlendirilir; uydurmaz, emin değilse sorar.
+  function ogrenciBul(ogrenciler, kr) {
+    const a = sade(kr.ad || ''), yaz = a.length > 3;
+    const uzak = (o) => { const b = sade(o.ad), p = b.split(' '), t = [p[p.length - 1]].concat(p.slice(0, -1)).join(' '); return Math.min(...[b, t].flatMap((x) => [fark(a, x), fark(a, x.slice(0, Math.max(a.length, 6)))])); }; // "Soyadı Adı" sırası, formda yeri yetmeyip kesilmiş ad
+    const benzer = (o) => uzak(o) <= Math.max(2, a.length * 0.3);
+    const sinif = (o) => { const m = /^(\d+)\D*(.*)$/.exec(o.sube || ''); return !!m && (!kr.sinif || m[1] === kr.sinif) && (!kr.sube || m[2] === kr.sube); };
+    const bul = (no) => (no ? ogrenciler.find((o) => o.no === no) : null), net = bul(kr.no), silik = kr.noIz !== kr.no ? bul(kr.noIz) : null;
+    if (yaz) for (const o of [net, silik]) if (o && benzer(o)) return { og: o, uyari: '' };
+    if (net && kr.noKesin !== false) return { og: net, uyari: yaz ? 'Numara ' + net.ad + ' adına kayıtlı ama formda "' + kr.ad + '" yazıyor' : '' };
+    if (yaz) {
+      const s = ogrenciler.map((o) => [uzak(o) + (sinif(o) ? 0 : 0.5), o]).sort((p, q) => p[0] - q[0]);
+      if (s[0] && s[0][0] <= Math.max(1.5, a.length * 0.2) && (!s[1] || s[1][0] > s[0][0])) return { og: s[0][1], uyari: kr.no ? 'Numara (' + kr.no + ') tutmuyor, isimden bulundu' : 'Numara yok, isimden bulundu' };
+    }
+    if (net && kr.noGor && !silik) return { og: net, uyari: 'Numarada silik işaret var, ' + kr.no + ' okundu' };
+    // hanelerden biri görünmüyor ya da çift: tek aday varsa ve sınıfı tutuyorsa
+    const k = kr.noIz || '';
+    if (/[ ?]/.test(k) && k.replace(/[ ?]/g, '').length >= 2 && kr.sinif && kr.sube) { const re = new RegExp('^' + k.replace(/[ ?]/g, '\\d') + '$'), u = ogrenciler.filter((o) => re.test(o.no) && sinif(o)); if (u.length === 1) return { og: u[0], uyari: 'Numaranın bir hanesi okunamadı, sınıfından bulundu' }; }
     return { og: null, uyari: '' };
   }
   function sil(id) { const v = N().veri(); v.sablonlar = liste().filter((s) => s.id !== id); hazir.delete(id); N().degisti(); N().ciz(); }
 
-  globalThis.Tanit = { yukle, ac, formEkrani, liste, bul, oku, ogrenciBul, sil, tuvalGri };
+  globalThis.Tanit = { yukle, ac, formEkrani, liste, tumu, ogrenciBul, sil, tuvalGri, TUR };
 })();

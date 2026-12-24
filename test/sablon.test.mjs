@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/motor.js';
 import '../src/sablon.js';
+import '../src/kilit.js';
+import '../src/hazir.js';
 const S = globalThis.Sablon;
 // 900x700 beyaz sayfa, 10 soru × 5 şık halka; dolu: [soru, şık]
 function sayfa(dolu) {
@@ -15,7 +17,7 @@ test('ızgara dolu formda da bulunur; formun kendisi doğru okunur', () => {
   const im = sayfa([[0, 0], [1, 4], [3, 2], [3, 3], [9, 1]]), z = S.izgaraBul(im, 170, 125, 230, 370);
   assert.deepEqual([z.satir, z.sutun], [10, 5]);
   assert.ok(Math.abs(z.x0 - 200) < 1.5 && Math.abs(z.y1 - (150 + 9 * 36)) < 1.5);
-  const F = S.yukle({ alanlar: [{ tur: 'cevap', ad: 'X', ...z }] }, im), r = S.oku(F, S.kendisi(im));
+  const F = S.yukle({ alanlar: [{ tur: 'cevap', ad: 'X', ...z }] }, im), r = globalThis.Kilit.karar(F, globalThis.Kilit.kendisi(F));
   assert.deepEqual(r.cevaplar, ['AE *     B']);
   assert.deepEqual(S.form(F.sablon), { sik: 5, bolumler: [{ ad: 'X', soru: 10 }] });
 });
@@ -24,3 +26,31 @@ test('aynı adlı iki sütun tek ders sayılır; boş yerde ızgara yok', () => 
   assert.deepEqual(S.form({ alanlar: [{ tur: 'cevap', ad: 'T', ...z }, { tur: 'cevap', ad: 'T', ...z }] }).bolumler, [{ ad: 'T', soru: 20 }]);
   assert.equal(S.izgaraBul(im, 500, 500, 200, 150), null);
 });
+
+// Hazır ProNET formu: sentetik resmi işaretlenir, eğik ve kaymış "fotoğrafı" okunur; iki kare birleşir, başka kâğıt karışmaz
+const L = globalThis.Kilit, { sablon, ref } = globalThis.Hazir.liste()[0], F = S.yukle(sablon, ref), bol = (t, ad) => sablon.alanlar.find((a) => a.tur === t && (!ad || a.ad === ad));
+function doldur(isaret) {
+  const g = ref.g.slice();
+  for (const [a, i, j] of isaret) { const [x, y] = S.merkez(a, i, j).map(Math.round); for (let q = -8; q <= 8; q++) for (let p = -8; p <= 8; p++) if (p * p + q * q <= 64) g[(y + q) * ref.w + x + p] = 60; }
+  return { g, w: ref.w, h: ref.h };
+}
+const foto = (im, k) => { // koyu masanın üstünde
+  const m = S.homografi([[k[0][0], k[0][1], 0, 0], [k[1][0], k[1][1], im.w, 0], [k[2][0], k[2][1], im.w, im.h], [k[3][0], k[3][1], 0, im.h]]), f = S.carpit(im, m, 1500, 2000);
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const [a, b] = S.H(m, x, y); if (a < 0 || b < 0 || a > im.w || b > im.h) f.g[y * f.w + x] = 80; }
+  return f;
+};
+const kisi = (no, kayma) => [...String(no).padStart(7)].flatMap((c, j) => (c === ' ' ? [] : [[bol('no'), +c, j]])).concat([...'10000000146'].map((c, j) => [bol('tc'), +c, j]), [[bol('sinif'), 3, 0], [bol('sube'), 6, 1], [bol('alan'), 0, 1], [bol('kitapcik'), 0, 2]], ['Türkçe', 'Temel Matematik'].flatMap((d) => Array.from({ length: 40 }, (_, i) => [bol('cevap', d), i, (i * 3 + kayma) % 5])));
+test('hazır form: numara, T.C., sınıf, şube, alan, kitapçık ve cevaplar eğik fotoğraftan okunur', () => {
+  const im = doldur(kisi(4152, 0)), A = L.kilitle(F, foto(im, [[190, 120], [1330, 170], [1290, 1850], [120, 1800]])), B = L.kilitle(F, foto(im, [[150, 200], [1300, 130], [1380, 1790], [180, 1860]]));
+  assert.ok(!A.neden && !B.neden, A.neden || B.neden);
+  const o = L.karar(F, L.birlestir([A, B]));
+  assert.deepEqual([o.no, o.tc, o.sinif, o.sube, o.alan, o.kitapcik, o.oturum, o.supheli], ['4152', '10000000146', '12', 'Ö', 'SAY', 'C', '', 0]);
+  assert.equal(o.cevaplar[0], Array.from({ length: 40 }, (_, i) => 'ABCDE'[(i * 3) % 5]).join('')); assert.equal(o.cevaplar[1].trim(), '');
+  const C = L.kilitle(F, foto(doldur(kisi(286, 2)), [[190, 120], [1330, 170], [1290, 1850], [120, 1800]]));
+  assert.ok(L.ayniMi(A, B) > 0.9 && L.ayniMi(A, C) < 0.4);
+});
+test('altı kareden taşan kâğıtta ya doğru okunur ya reddedilir; satır kaymaz', () => {
+  const im = doldur(kisi(286, 1));
+  for (const d of [60, 140, 230, 320]) { const g = L.kilitle(F, foto(im, [[150, 60 + d], [1350, 60 + d], [1350, 1760 + d], [150, 1760 + d]])); if (g.neden) continue; const o = L.karar(F, g), s = new Set(o.suph.map(String)); [...o.cevaplar[0]].forEach((c, i) => assert.ok(c === 'ABCDE'[(i * 3 + 1) % 5] || s.has('0,' + i), d + ' ' + i + c)); }
+});
+test('dosyada olmayan formda uydurma okuma yok', () => { const g = L.kilitle(F, sayfa([[1, 1]])); assert.ok(g.neden); });

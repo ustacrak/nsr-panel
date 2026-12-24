@@ -102,8 +102,10 @@
   }
 
   // ---------- optik dosyası (.txt): sabit sütunlu, Okulizyon ve optik okuyucu programları ----------
-  const ALANLAR = { no: 'Öğrenci no', ad: 'Ad soyad', sinif: 'Sınıf', sube: 'Şube', kitapcik: 'Kitapçık türü' };
-  const VARSAYILAN = () => ({ alanlar: [{ a: 'no', b: 1, u: 10 }, { a: 'ad', b: 11, u: 25 }, { a: 'sinif', b: 36, u: 2 }, { a: 'sube', b: 38, u: 1 }, { a: 'kitapcik', b: 39, u: 1 }], cevap: 41 });
+  const ALANLAR = { no: 'Öğrenci no', ad: 'Ad soyad', sinif: 'Sınıf', sube: 'Şube', kitapcik: 'Kitapçık türü', tc: 'T.C. kimlik no', alan: 'Alan', oturum: 'Oturum', grup: 'Grup no' };
+  const EK = ['tc', 'alan', 'oturum', 'grup']; // formda varsa; uzunluğu 0 olan dosyaya yazılmaz
+  const VARSAYILAN = () => ({ alanlar: [{ a: 'no', b: 1, u: 10 }, { a: 'ad', b: 11, u: 25 }, { a: 'sinif', b: 36, u: 2 }, { a: 'sube', b: 38, u: 1 }, { a: 'kitapcik', b: 39, u: 1 }].concat(EK.map((a) => ({ a, b: 1, u: 0 }))), cevap: 41 });
+  const duzenTamamla = (d) => { for (const a of EK) if (!d.alanlar.some((x) => x.a === a)) d.alanlar.push({ a, b: 1, u: 0 }); return d; };
   // Okulizyon'da "optik form" tanımlarken girilecek tablo → [{ad, b, u}]
   function duzenTablosu(duzen, form) {
     const l = duzen.alanlar.filter((x) => x.u > 0).map((x) => ({ ad: ALANLAR[x.a], b: x.b, u: x.u }));
@@ -121,12 +123,13 @@
   function txtYaz(duzen, form, kisiler) {
     return kisiler.map((x) => {
       const m = /^(\d{1,2})\/(.+)$/.exec(M.subeDuzelt(x.sube)) || [null, '', x.sube];
-      const deger = { no: x.no, ad: buyuk(x.ad), sinif: m[1], sube: buyuk(m[2]), kitapcik: x.optik.k || ' ' };
+      const deger = { no: x.no, ad: buyuk(x.ad), sinif: m[1], sube: buyuk(m[2]), kitapcik: x.optik.k || ' ' }, b = x.optik.b || {};
+      for (const e of EK) deger[e] = b[e] || '';
       const satir = [];
       const koy = (b, u, v) => { for (let i = 0; i < u; i++) satir[b - 1 + i] = v[i] || ' '; };
       for (const f of duzen.alanlar) if (f.u > 0) koy(f.b, f.u, String(deger[f.a]));
-      let b = duzen.cevap;
-      form.bolumler.forEach((s, i) => { koy(b, s.soru, x.optik.c[i] || ''); b += s.soru; });
+      let c = duzen.cevap;
+      form.bolumler.forEach((s, i) => { koy(c, s.soru, x.optik.c[i] || ''); c += s.soru; });
       return Array.from(satir, (c) => c || ' ').join('');
     }).join('\r\n') + '\r\n';
   }
@@ -143,5 +146,5 @@
   const O1254 = { 'Ğ': 0xD0, 'İ': 0xDD, 'Ş': 0xDE, 'ğ': 0xF0, 'ı': 0xFD, 'ş': 0xFE };
   const win1254 = (s) => Uint8Array.from(s, (c) => O1254[c] || (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63));
 
-  globalThis.Katilim = { okumaIsi, baskiKaydet, formKaydet, yoklamaIsle, optikIsle, liste, ozet, elleYaz, ALANLAR, VARSAYILAN, duzenTablosu, cakisan, txtYaz, txtOku, win1254 };
+  globalThis.Katilim = { okumaIsi, baskiKaydet, formKaydet, yoklamaIsle, optikIsle, liste, ozet, elleYaz, ALANLAR, VARSAYILAN, duzenTamamla, duzenTablosu, cakisan, txtYaz, txtOku, win1254 };
 })();

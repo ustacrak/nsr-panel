@@ -1,10 +1,11 @@
 /* Tarama ve yoklama ekranları. arayuz.js'in verdiği yardımcılarla çalışır (globalThis.NSR). */
 (function () {
   'use strict';
-  const O = globalThis.Okuyucu, KT = globalThis.Katilim, K = globalThis.Kagit, P = globalThis.Pdf, M = globalThis.Motor, TN = globalThis.Tanit;
+  const A = globalThis.Akis, O = globalThis.Okuyucu, KT = globalThis.Katilim, K = globalThis.Kagit, P = globalThis.Pdf, M = globalThis.Motor, TN = globalThis.Tanit;
   const N = () => globalThis.NSR;
   const h = (...a) => N().h(...a);
-  const T = { akis: null, video: null, sayfalar: [], gorulen: new Set(), onceki: '', ileti: '', iletiTur: '', islem: '', zm: 0, sure: 0, hedef: '', sonForm: '', mesgul: false };
+  // akis: kamera; sayfalar: okunan kâğıtlar; hedef: elle seçilen "oturum|sınav" (boşsa panel kendi bulur)
+  const T = { akis: null, video: null, sayfalar: [], ileti: '', iletiTur: '', islem: '', hedef: '', kacan: 0 };
   const mobil = () => globalThis.NSRMobil || null;
 
   // ---------- resim → sayfa ----------
@@ -21,43 +22,129 @@
   // PDF temiz görünür, yeniden de okunabilir (150 dpi)
   const duzlestir = (k, resim) => rgbaTuval({ data: O.duzlestir(k, resim, 1240, 1754), w: 1240, h: 1754 });
 
+  // ---------- hangi sınav ----------
+  const oturumlar = () => N().veri().oturumlar;
+  const bugun = (geri) => { const d = new Date(Date.now() - (geri || 0) * 864e5), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  // Seçilmediyse: bugünkü tek sınav, tek kayıtlı sınav ya da son günlerdeki tek sınav
+  function hedef() {
+    const [o, s] = T.hedef.split('|'), sec = oturumlar().find((x) => x.id === o);
+    if (sec) return { oturum: sec, sinav: sec.sinavlar.find((x) => x.id === s) || sec.sinavlar[0] };
+    const l = oturumlar(), g = bugun(), adaylar = [l.filter((x) => x.tarih === g), l, l.filter((x) => x.tarih <= g && x.tarih >= bugun(4))].find((x) => x.length === 1);
+    return adaylar && adaylar[0].sinavlar.length ? { oturum: adaylar[0], sinav: adaylar[0].sinavlar[0] } : null;
+  }
+  // Öğrencinin o oturumdaki kendi sınavı (aynı saatte 12'ler TYT, 9'lar başka sınava giriyor olabilir)
+  function sinavi(he, no) {
+    const y = he.oturum.yerlesim, a = y && (y.atamalar.find((x) => x.no === no) || (y.acikta || []).find((x) => x.no === no));
+    return (a && he.oturum.sinavlar.find((x) => x.id === a.sinavId)) || he.sinav;
+  }
+  // Sınav belli değilse öğrencinin oturduğu sınavdan anlaşılır
+  function hedefi(no) {
+    const he = hedef(); if (he) return he;
+    const l = oturumlar().filter((o) => { const y = o.yerlesim; return y && (y.atamalar.some((a) => a.no === no) || (y.acikta || []).some((a) => a.no === no)); }), yakin = l.filter((o) => o.tarih <= bugun() && o.tarih >= bugun(4)), t = l.length === 1 ? l : yakin;
+    return t.length === 1 ? { oturum: t[0], sinav: t[0].sinavlar[0] } : null;
+  }
+  // Ekranda özeti gösterilecek sınav: seçilen ya da en son okunan kâğıdınki
+  function aktifOturum() { const he = hedef(); if (he) return he.oturum; const s = T.sayfalar.filter((x) => x.oturum).pop(); return s ? oturumlar().find((x) => x.id === s.oturum) || null : null; }
+  const oturumAdi = (o) => o.sinavlar.map((s) => s.ad).join(' + ') + ' · ' + o.tarih.split('-').reverse().join('.');
+
   // ---------- yayınevi formu (QR'sız) ----------
-  const hedef = () => { const [o, s] = T.hedef.split('|'), ot = N().veri().oturumlar.find((x) => x.id === o); return ot && ot.sinavlar.some((x) => x.id === s) ? { oturum: ot, sinav: ot.sinavlar.find((x) => x.id === s) } : null; };
-  const formAnahtar = (no) => 'f:' + T.hedef + ':' + no;
-  // Okunmuş yayınevi formunu öğrenciye yazar, sayfayı listeye koyar. o: Sablon.oku sonucu, im: düz gri resim
-  async function formYaz(sablon, o, im) {
-    const he = hedef(), { og, uyari } = TN.ogrenciBul(N().veri().ogrenciler, o.no, o.ad), s = { z: Date.now(), kod: null, oturum: he.oturum.id, supheli: o.supheli, kutu: (b, i) => globalThis.Sablon.satirKutusu(sablon, b, i) };
-    T.sonForm = sablon.id;
-    s.ata = (kisi, not) => {
-      he.sinav.form = globalThis.Sablon.form(sablon);
-      (he.oturum.optik = he.oturum.optik || {})[kisi.no] = { sinavId: he.sinav.id, k: o.kitapcik, c: o.cevaplar, s: o.supheli, q: o.suph, z: new Date().toISOString() };
-      const eski = T.sayfalar.findIndex((x) => x !== s && x.anahtar === formAnahtar(kisi.no));
-      if (eski >= 0) T.sayfalar.splice(eski, 1);
-      s.anahtar = formAnahtar(kisi.no); s.no = kisi.no; T.gorulen.add(s.anahtar);
-      s.baslik = kisi.ad + ' · ' + kisi.sube; s.bekleyen = null;
-      const bos = o.cevaplar.join('').split(' ').length - 1;
-      s.not = sablon.ad + (bos ? ' · ' + bos + ' boş' : '') + (o.supheli ? ' · ' + o.supheli + ' soruya bak' : '') + (not ? ' · ' + not : '');
-      s.tur = o.supheli || not ? 'uyari' : 'tamam';
-      N().degisti();
-    };
-    if (og) s.ata(og, uyari); else { s.baslik = 'Kimin optiği?'; s.not = 'Formda ' + [o.no && 'numara ' + o.no, o.ad && '"' + o.ad + '"'].filter(Boolean).join(', ') + (o.no || o.ad ? ' yazıyor, listede yok.' : 'numara ve isim işaretlenmemiş.'); s.tur = 'uyari'; s.bekleyen = true; s.okunan = o.no; s.anahtar = formAnahtar('?' + o.no + '|' + o.ad); T.gorulen.add(s.anahtar); }
-    s.jpeg = await jpeg(griTuval(im), 0.75); s.w = im.w; s.h = im.h;
-    T.sayfalar.push(s);
+  const BILGI = ['tc', 'sinif', 'sube', 'alan', 'oturum', 'grup'];
+  // İki okumanın dolu yerleri tutmuyorsa başka kâğıttır
+  function baskaKagit(a, b) { let n = 0, e = 0; a.forEach((x, i) => { const y = b[i] || ''; for (let j = 0; j < Math.max(x.length, y.length); j++) { const p = x[j] || ' ', q = y[j] || ' '; if (p === ' ' && q === ' ') continue; n++; if (p === q) e++; } }); return n >= 8 && e / n < 0.6; }
+  // Kâğıdı (Akis: karelerin birleşimi) öğrenciye yazar, listeye koyar. Daha net kare geldikçe yeniden çağrılır, kaydı iyileştirir.
+  function kagitYaz(k) {
+    if (k.atla) return null;
+    const kr = k.kr, imza = JSON.stringify([kr.cevaplar, kr.no, kr.noIz, kr.ad, kr.kitapcik, kr.suph.length, kr.eksik, BILGI.map((b) => kr[b])]);
+    let s = k.s; const yeni = !s;
+    if (yeni) { s = k.s = { z: Date.now(), kod: null, kagit: k, w: k.sablon.w, h: k.sablon.h, kutu: (b, i) => globalThis.Sablon.satirKutusu(k.sablon, b, i) }; T.sayfalar.push(s); }
+    else if (!T.sayfalar.includes(s)) { k.atla = true; return s; } // hoca listeden sildi
+    else if (elleMi(s) || s.elle || (k.imza === imza && !(k.tamam && k.im))) return s;
+    const degisti = k.imza !== imza; k.imza = imza;
+    if (degisti) yerlestir(s);
+    if (k.im) { const im = k.im; k.im = null; s.resim = jpeg(griTuval(im), 0.75).then((j) => { s.jpeg = j; s.w = im.w; s.h = im.h; }); }
+    if (yeni) duyur(s); else if (degisti) listeYenile();
     return s;
   }
-  // Dosyadan gelen sayfa: tanıtılmış formlardan biriyse okur; değilse hata (kod FORM_YENI)
-  async function formAl(c) {
-    const r = TN.tuvalGri(c), b = await TN.bul(r, T.sonForm);
-    if (!b) throw Object.assign(new Error('Bu formu tanımıyorum.'), { kod: 'FORM_YENI' });
-    const k = globalThis.Sablon.hizala(b.F, r, b.kaba);
-    return { s: await formYaz(b.sablon, globalThis.Sablon.oku(b.F, k), k.im) };
+  function yerlestir(s) {
+    const kr = s.kagit.kr, { og, uyari } = TN.ogrenciBul(N().veri().ogrenciler, kr), he = og ? hedefi(og.no) : hedef();
+    s.supheli = kr.supheli; s.okunan = kr.no; s.bekleyen = null; s.sinavBekliyor = !he; s.tur = 'uyari';
+    s.ata = (kisi, not, zorla) => ata(s, kisi, not, zorla);
+    if (!he) { s.baslik = og ? og.ad + ' · ' + og.sube : 'Kimin optiği?'; s.not = 'Hangi sınavın olduğunu seçince kaydedilecek'; return; }
+    s.oturum = he.oturum.id;
+    if (og) { ata(s, og, uyari); return; }
+    birak(s);
+    s.baslik = 'Kimin optiği?'; s.bekleyen = true;
+    s.not = 'Formda ' + [kr.no && 'numara ' + kr.no, kr.ad && '"' + kr.ad + '"', kr.sinif && kr.sinif + (kr.sube ? '/' + kr.sube : '')].filter(Boolean).join(', ') + (kr.no || kr.ad ? ' okunuyor, listede bulamadım.' : 'numara ve isim işaretlenmemiş.');
+  }
+  // Bu kâğıdın daha önce yazdığı kaydı geri alır (numarası sonradan daha iyi okunduysa)
+  function birak(s) { const o = oturumlar().find((x) => x.id === s.oturum); if (o && o.optik && s.no && o.optik[s.no] && o.optik[s.no].z === s.kz) delete o.optik[s.no]; s.no = ''; }
+  function ata(s, kisi, not, zorla) {
+    const k = s.kagit, kr = k.kr, he = s.oturum && zorla ? { oturum: oturumlar().find((x) => x.id === s.oturum), sinav: null } : hedefi(kisi.no); if (!he || !he.oturum) return;
+    he.sinav = he.sinav || he.oturum.sinavlar[0];
+    const op = (he.oturum.optik = he.oturum.optik || {}), var0 = op[kisi.no];
+    s.oturum = he.oturum.id;
+    if (var0 && var0.z !== s.kz && !zorla && baskaKagit(var0.c, kr.cevaplar)) { // üstüne yazma, sor
+      birak(s); s.baslik = kisi.ad + ' · ikinci kâğıt mı?'; s.not = 'Bu öğrencinin başka cevaplı bir optiği okunmuş. Numara yanlış kodlanmış olabilir: kâğıt kimin?'; s.tur = 'uyari'; s.bekleyen = true; s.okunan = kisi.no; return;
+    }
+    if (s.no && s.no !== kisi.no) birak(s);
+    const eski = T.sayfalar.findIndex((x) => x !== s && x.no === kisi.no && x.oturum === s.oturum); if (eski >= 0) T.sayfalar.splice(eski, 1);
+    s.no = kisi.no; s.bekleyen = null; s.baslik = kisi.ad + ' · ' + kisi.sube;
+    if (zorla) s.elle = true;
+    if (var0 && var0.elle && !zorla) { s.supheli = 0; s.tur = 'tamam'; s.not = 'Elle düzeltilmiş hâli duruyor'; return; }
+    const sinav = sinavi(he, kisi.no), b = {}; for (const t of BILGI) if (k.sablon.alanlar.some((a) => a.tur === t)) b[t] = kr[t];
+    sinav.form = globalThis.Sablon.form(k.sablon);
+    s.kz = new Date().toISOString() + '#' + T.sayfalar.indexOf(s);
+    op[kisi.no] = Object.assign({ sinavId: sinav.id, k: kr.kitapcik, c: kr.cevaplar, s: kr.supheli, q: kr.suph, z: s.kz }, Object.keys(b).length ? { b } : null);
+    const bos = kr.cevaplar.join('').split(' ').length - 1, yarim = kr.eksik.filter((e) => kr.bolumler.some((x) => x.ad === e)), sb = kr.sinif && kr.sube ? kr.sinif + '/' + kr.sube : kr.sinif || kr.sube;
+    const baska = kr.sinif && kr.sube && M.subeDuzelt(kisi.sube) !== sb;
+    s.bilgi = [sb, kr.alan, kr.kitapcik && kr.kitapcik + ' kitapçığı', kr.tc && 'T.C. ' + kr.tc].filter(Boolean).join(' · ');
+    s.not = [bos ? bos + ' boş' : '', kr.supheli ? kr.supheli + ' soruya bak' : '', yarim.length ? yarim.join(', ') + ' kareye sığmadı, yeniden göster' : '', baska ? 'formda ' + sb + ' yazıyor' : '', not].filter(Boolean).join(' · ') || 'Tamam';
+    s.tur = kr.supheli || yarim.length || not ? 'uyari' : 'tamam';
+    N().degisti();
+  }
+  // Hangi sınav olduğu sonradan seçildi: bekleyen kâğıtlar yerleşir
+  function bekleyenleriYerlestir() { T.sayfalar.filter((s) => s.sinavBekliyor).forEach(yerlestir); }
+
+  // ---------- okuma havuzu ----------
+  let havuz = null, yerelMi = false;
+  function isciAc(geldi, yedege) {
+    const yerel = () => { yerelMi = true; const f = globalThis.IsciKur((x) => setTimeout(() => geldi(x), 0)); return (m) => setTimeout(() => f(m), 0); };
+    const i = {};
+    try {
+      const u = URL.createObjectURL(new Blob([['kod-qr', 'kod-okuma'].map((id) => document.getElementById(id).textContent).join('\n;\n')], { type: 'text/javascript' })), w = new Worker(u);
+      w.onmessage = (e) => geldi(e.data);
+      w.onerror = (e) => { console.warn('Okuma işçisi açılamadı: ' + e.message); w.terminate(); w.onerror = null; i.ver = yerel(); yedege(); };
+      i.ver = (m, tasi) => w.postMessage(m, tasi || []);
+    } catch (e) { i.ver = yerel(); }
+    return i;
+  }
+  async function havuzAc() {
+    if (!havuz) havuz = A.kur({
+      get adet() { return yerelMi ? 1 : Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 4) / 2))); },
+      isciAc, formlar: () => Promise.all(TN.tumu().map(TN.yukle)), kimMi: (kr) => !!TN.ogrenciBul(N().veri().ogrenciler, kr).og,
+      yaz: kagitYaz, qr: qrIsle, kacti: () => { T.kacan++; titre([60, 60, 60]); ileti('Az önceki kâğıdı okuyamadım, bir daha göster', 'uyari'); sayacYaz(); },
+      degisti: (p) => { if (p && p === havuz.parca() && !p.kagit && !p.qrS && p.hata) ileti(p.hata === 'BOS' ? 'Bu form boş' : p.hata === 'FORM_YENI' && p.islenen > 3 ? 'Kâğıdın tamamını göster. Yeni bir formsa "Bu formu tanıt"a bas' : 'Okuyorum, sabit tut…', ''); sayacYaz(); },
+    });
+    await havuz.hazirla();
+  }
+  const titre = (d) => { if (navigator.vibrate) navigator.vibrate(d); };
+  function duyur(s) { // yeni kâğıt kaydedildi (önümüzdeki ya da arkadaki)
+    titre(s.tur === 'tamam' ? 60 : [60, 60, 60]); ileti((s.bekleyen || s.sinavBekliyor ? '' : '✓ ') + s.baslik + (s.tur === 'tamam' ? '' : s.no && s.supheli ? ' · ' + s.supheli + ' soruya bak' : ' · ' + s.not), s.tur); listeYenile();
+  }
+  // Tek resmi (dosya, tanıtılan ilk kâğıt) okur → sayfa ya da null
+  async function tuvalOku(c) {
+    await havuzAc();
+    const y = await havuz.tek(TN.tuvalGri(tuval(c, c.width, c.height, 2400)), true);
+    if (y.tip !== 'form') return null;
+    const k = havuz.topla(null, y);
+    if (!k) { const s = { z: Date.now(), kod: null, baslik: 'Boş form', not: 'Üstünde işaret yok', tur: 'uyari', w: c.width, h: c.height, jpeg: await jpeg(c, 0.75) }; T.sayfalar.push(s); return s; }
+    kagitYaz(k); if (k.s.resim) await k.s.resim;
+    return k.s;
   }
   // Yeni formu tanıtır; bitince aynı kâğıt okunur, kamera açıksa sürer
   function tanit(c, kamerali) {
-    const he = hedef();
-    if (!he) { N().bildir('Önce yukarıdan bu optiklerin hangi sınava ait olduğunu seç.'); return; }
-    TN.ac(c, he, async () => {
-      try { await formAl(c); } catch (e) { console.warn(e); }
+    TN.ac(c, hedef(), async () => {
+      try { if (!await tuvalOku(c)) N().bildir('Form kaydedildi ama bu fotoğraf yeterince net değil, kâğıdı yeniden göster.'); } catch (e) { console.warn(e); }
       N().ciz();
       if (kamerali) kameraAc();
     });
@@ -75,7 +162,6 @@
   }
   function ekle(s) {
     const k = s.kod && { kod: s.kod };
-    if (k) T.gorulen.add(anahtar(k.kod));
     const ayni = k && !(k.kod.tur === 'optik' && !k.kod.no) ? T.sayfalar.findIndex((x) => x.kod && anahtar(x.kod) === anahtar(k.kod)) : -1;
     if (ayni >= 0) T.sayfalar[ayni] = s; else T.sayfalar.push(s);
     return s;
@@ -124,10 +210,8 @@
         say.sayfa++;
         try {
           const c = await resimDosyasi(r); let s = null;
-          if (hedef()) {
-            try { s = (await formAl(c)).s; } catch (e) { if (!e.kod) throw e; }
-          }
-          if (!s) { s = await sayfaAl(c, true); if (!s.kod) { s.tuval = c; s.not = hedef() ? (TN.liste().length ? 'Tanıtılan formlara benzemiyor ya da net değil.' : 'Bu form henüz tanıtılmadı.') : 'QR yok. Yayınevi optiğiyse yukarıdan sınavı seç, sonra formu tanıt.'; } }
+          s = await tuvalOku(c);
+          if (!s) { s = await sayfaAl(c, true); if (!s.kod) { s.tuval = c; s.not = 'Bu form henüz tanıtılmadı ya da fotoğraf net değil.'; } }
           if (s.tur === 'tamam') say.okunan++; else say.sorun++; } catch (e) { console.error(e); say.sorun++; }
       }
     }
@@ -171,17 +255,22 @@
     T.video.setAttribute('playsinline', ''); T.video.muted = true; T.video.srcObject = T.akis;
     T.video.setAttribute('data-test', 'kamera');
     T.ustu = document.createElement('canvas'); T.ustu.className = 'kamera-ustu';
-    T.durum = null; T.formlar = '';
+    T.sonKare = 0; T.sure = 40; T.gozcu = A.gozcu(); T.hepsi = false; koseler = null;
     ileti('Kâğıdın tamamını kareye al', '');
     N().ciz();
     await T.video.play().catch(() => {});
-    T.akis.getVideoTracks()[0].addEventListener('ended', kameraKapat);
-    isciAc(); kareGonder(); canliCiz();
+    if (!T.akis) return;
+    const yol = T.akis.getVideoTracks()[0];
+    yol.addEventListener('ended', kameraKapat);
+    try { const y = yol.getCapabilities ? yol.getCapabilities() : {}; if (y.focusMode && y.focusMode.includes('continuous')) await yol.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); if (y.torch) { T.isikVar = true; N().ciz(); } } catch (e) { /* bu telefonda ayarlanamıyor */ }
+    await havuzAc();
+    havuz.yeniParca();
+    if (T.video) akar();
   }
-  function kameraKapat() {
-    clearTimeout(T.zm); cancelAnimationFrame(T.cizZm);
-    if (T.akis) T.akis.getTracks().forEach((t) => t.stop());
-    T.akis = null; T.video = null; T.mesgul = false; T.durum = null;
+  function kameraKapat() { // sırada bekleyen kareler arkada okunmaya devam eder
+    cancelAnimationFrame(T.cizZm);
+    if (T.akis) { T.akis.getTracks().forEach((t) => t.stop()); if (havuz) havuz.yeniParca(); }
+    T.akis = null; T.video = null; T.isikVar = T.isik = false;
   }
   function ileti(m, tur) {
     T.ileti = m; T.iletiTur = tur;
@@ -189,127 +278,81 @@
     if (e) { e.textContent = m; e.className = 'kamera-ileti ' + tur; }
   }
 
-  // İşçi: okuma ayrı iş parçacığında, görüntü akmaya devam eder
-  let isci = null, yanit = null;
-  function isciAc() {
-    if (isci) return;
-    const geldi = (x) => { const f = yanit; yanit = null; if (f) f(x); };
-    try {
-      const kod = ['kod-qr', 'kod-okuma'].map((i) => document.getElementById(i).textContent).join('\n;\n');
-      const u = URL.createObjectURL(new Blob([kod], { type: 'text/javascript' })), w = new Worker(u);
-      w.onmessage = (e) => geldi(e.data);
-      w.onerror = (e) => { console.warn('Okuma işçisi açılamadı: ' + e.message); w.terminate(); yerel(); geldi({ tip: 'hata', kod: 'ISCI', ileti: '' }); };
-      isci = { ver: (m, tasi) => w.postMessage(m, tasi || []) };
-    } catch (e) { yerel(); }
-    function yerel() { const f = globalThis.IsciKur((x) => setTimeout(() => geldi(x), 0)); isci = { ver: (m) => setTimeout(() => f(m), 0) }; T.formlar = ''; }
-  }
-  const sor = (m, tasi) => new Promise((coz) => { yanit = coz; isci.ver(m, tasi); });
-  async function formlariVer() {
-    const l = TN.liste(), im = l.map((f) => f.id).join();
-    if (im === T.formlar) return;
-    isci.ver({ tur: 'formlar', idler: l.map((f) => f.id) });
-    for (const f of l) { const F = await TN.yukle(f); isci.ver({ tur: 'form', sablon: { id: f.id, ad: f.ad, w: f.w, h: f.h, alanlar: f.alanlar }, ref: { g: F.ref.g, w: F.ref.w, h: F.ref.h } }); }
-    T.formlar = im;
-  }
-
-  // ---------- akarken okuma ----------
-  // Kareler sürekli işçiye gider. Tanınan kâğıt hemen kaydedilir; aynı kâğıt daha net görülürse kaydı kendiliğinden iyileşir.
-  async function kareGonder() {
-    clearTimeout(T.zm);
-    const v = T.video;
-    if (!v) return;
-    if (N().yol().ekran !== 'tara') { kameraKapat(); return; }
-    if (v.readyState >= 2 && !document.hidden && !T.mesgul) {
-      T.mesgul = true;
-      try { await kareIsle(v); } catch (e) { console.error(e); }
-      T.mesgul = false;
-    }
-    if (T.video) T.zm = setTimeout(kareGonder, 30);
-  }
-  function goster(tip, ad, alt, kose, olcu) { T.durum = { tip, ad, alt, kose, olcu, z: performance.now() }; }
-  function kaydedildi(s, kose, olcu, yeni) {
-    goster(s.tur === 'tamam' ? 'tamam' : 'uyari', s.baslik, s.supheli ? s.supheli + ' soruya bak' : s.bekleyen ? s.not : '', kose, olcu);
-    if (yeni) { if (navigator.vibrate) navigator.vibrate(s.tur === 'tamam' ? 60 : [60, 60, 60]); ileti('✓ ' + s.baslik + ' · ' + s.not, s.tur); listeYenile(); } else ileti('✓ ' + s.baslik + ' kaydedildi, sıradakini göster', 'tamam');
-  }
-  const elleMi = (s) => { const o = N().veri().oturumlar.find((x) => x.id === s.oturum); return !!(o && o.optik && s.no && o.optik[s.no] && o.optik[s.no].elle); };
-  async function kareIsle(v) {
-    const he = hedef();
-    if (he && !TN.liste().length) { ileti('Bu form yeni. Tamamı görünürken "Bu formu tanıt"a bas', 'uyari'); return; }
-    if (he) await formlariVer();
-    const c = tuval(v, v.videoWidth, v.videoHeight, 2200), r = pikseller(c), olcu = [c.width, c.height], hedefi = T.hedef;
-    const y = await sor({ tur: 'kare', resim: { data: r.data, width: r.width, height: r.height }, hedef: !!he, once: T.sonForm }, [r.data.buffer]);
-    if (!T.video || T.hedef !== hedefi) return; // bu arada kapandı ya da sınav değişti
-    if (y.tip === 'hata') {
-      if (!['QR_YOK', 'KOSE_YOK', 'FORM_YENI', 'FORM_YOK', 'KAYIK', 'ISCI'].includes(y.kod)) console.error(y.ileti);
-      if (T.durum && performance.now() - T.durum.z > 1500) T.durum = null;
-      if (!T.durum) ileti(y.kod === 'QR_YOK' ? 'Kâğıdın tamamını göster. Yayınevi optiğiyse yukarıdan sınavını seç' : y.kod === 'FORM_YENI' ? 'Formun tamamını göster. Yeni bir formsa "Bu formu tanıt"a bas' : y.ileti || '', '');
-      return;
-    }
-    if (y.tip === 'form') {
-      const sb = TN.liste().find((f) => f.id === y.id), soru = y.o.bolumler.reduce((t, x) => t + x.soru, 0);
-      if (!sb) return;
-      const { og } = TN.ogrenciBul(N().veri().ogrenciler, y.o.no, y.o.ad), a = formAnahtar(og ? og.no : '?' + y.o.no + '|' + y.o.ad), eski = T.sayfalar.find((x) => x.anahtar === a);
-      if (eski && (y.o.supheli >= (eski.supheli || 0) || elleMi(eski))) { kaydedildi(eski, y.kose, olcu, false); return; }
-      // çok bulanık ya da kimliği okunamayan kare: birkaç kare daha bekle, düzelmezse olduğu gibi al
-      if (!eski && (y.o.supheli > soru * 0.12 || !og) && (T.bekle = (T.bekle || 0) + 1) < 4) { goster('bakiliyor', '', '', y.kose, olcu); ileti(og ? 'Netleşmesini bekliyorum…' : 'Numarayı okumaya çalışıyorum…', ''); return; }
-      T.bekle = 0;
-      kaydedildi(await formYaz(sb, y.o, y.im), y.kose, olcu, true);
-      return;
-    }
+  const elleMi = (s) => { const o = oturumlar().find((x) => x.id === s.oturum); return !!(o && o.optik && s.no && o.optik[s.no] && o.optik[s.no].elle); };
+  // Panelin kendi bastığı kâğıt (karekodlu): aynı işçiye "şimdi oku" denir
+  async function qrIsle(y, sor, p) {
     const a = anahtar(y.kod), yedek = y.kod.tur === 'optik' && !y.kod.no, eski = yedek ? null : T.sayfalar.find((x) => x.kod && anahtar(x.kod) === a);
-    if (eski && (!eski.supheli || elleMi(eski) || (eski.deneme = (eski.deneme || 0) + 1) > 6)) { kaydedildi(eski, y.kose, olcu, false); return; }
-    if (!eski) goster('bakiliyor', '', '', y.kose, olcu);
+    if (eski && (!eski.supheli || elleMi(eski) || (eski.deneme = (eski.deneme || 0) + 1) > 6)) { p.qrS = eski; p.qrTamam = true; return; }
     const o = await sor({ tur: 'oku', is: KT.okumaIsi(N().veri(), y.kod) });
-    if (o.tip !== 'okuma' || !T.video) return;
+    if (o.tip !== 'okuma') return;
     const sp = o.okuma ? (o.okuma.supheli ? o.okuma.supheli.length : o.okuma.yerler.filter((x) => x.durum === 'belirsiz').length) : 0;
-    if (eski && sp >= eski.supheli) { kaydedildi(eski, y.kose, olcu, false); return; }
-    if (yedek && o.okuma) { const t = T.sayfalar.find((x) => x.yedekNo === y.kod.oturum + o.okuma.no + o.okuma.cevaplar.join('')); if (t) { kaydedildi(t, y.kose, olcu, false); return; } }
-    const dz = rgbaTuval(o.duz), s = { z: Date.now(), kod: y.kod, baslik: '', not: '', tur: 'tamam', w: dz.width, h: dz.height, jpeg: await jpeg(dz, 0.82), deneme: eski ? eski.deneme : 0 };
-    if (yedek && o.okuma) s.yedekNo = y.kod.oturum + o.okuma.no + o.okuma.cevaplar.join('');
+    if (eski && (sp >= eski.supheli || !T.sayfalar.includes(eski))) { p.qrS = eski; return; }
+    const im = yedek && o.okuma ? y.kod.oturum + o.okuma.no + o.okuma.cevaplar.join('') : '', t = im && T.sayfalar.find((x) => x.yedekNo === im);
+    if (t) { p.qrS = t; p.qrTamam = true; return; }
+    const dz = rgbaTuval(o.duz), s = { z: Date.now(), kod: y.kod, baslik: '', not: '', tur: 'tamam', w: dz.width, h: dz.height, deneme: eski ? eski.deneme : 0 };
+    if (im) s.yedekNo = im;
     isle(s, { kod: y.kod }, null, o.okuma || undefined);
     if (s.bekleyen) { s.bekleyen = true; s.ata = (kisi) => isle(s, { kod: y.kod }, kisi.no, o.okuma); }
-    ekle(s);
-    kaydedildi(s, y.kose, olcu, true);
+    ekle(s); p.qrS = s; p.qrTamam = !s.supheli;
+    duyur(s);
+    s.jpeg = await jpeg(dz, 0.82);
   }
 
-  // Görüntünün üstü: kâğıdın çerçevesi canlı izlenir; kaydedilenin ortasında tik durur
-  let koseler = null, koseZ = 0;
-  function canliCiz() {
+  // ---------- akan görüntü ----------
+  // Her ~80 ms: küçük kareden kâğıdın yeri ve kıpırtısı; uygun anlarda büyük kare sıraya girer. Üstte çerçeve ve tik.
+  let koseler = null, sonBakis = 0;
+  function akar() {
     const v = T.video, u = T.ustu;
     if (!v) return;
-    T.cizZm = requestAnimationFrame(canliCiz);
+    T.cizZm = requestAnimationFrame(akar);
+    if (N().yol().ekran !== 'tara') { kameraKapat(); return; }
     const an = performance.now();
-    if (an - koseZ < 80 || v.readyState < 2 || !u.isConnected) return;
-    koseZ = an;
-    const k = v.videoWidth / 320, c = tuval(v, v.videoWidth, v.videoHeight, Math.max(v.videoWidth, v.videoHeight) / k), q = globalThis.Sablon.kagitKoseleri(TN.tuvalGri(c));
-    const canli = q ? q.map((p) => [p[0] * v.videoWidth / c.width, p[1] * v.videoHeight / c.height]) : null;
-    let d = T.durum;
-    const dk = d && d.kose.map((p) => [p[0] * v.videoWidth / d.olcu[0], p[1] * v.videoHeight / d.olcu[1]]), orta = (l) => [l.reduce((t, p) => t + p[0], 0) / 4, l.reduce((t, p) => t + p[1], 0) / 4];
-    // kâğıt değişti ya da çekildi: tik eski kâğıda aittir, yenisinin üstünde durmasın
-    if (d && (an - d.z > 2600 || (canli && Math.hypot(orta(canli)[0] - orta(dk)[0], orta(canli)[1] - orta(dk)[1]) > v.videoWidth * 0.16))) d = T.durum = null;
-    const hedefK = d && !canli ? dk : canli;
-    koseler = hedefK && koseler ? koseler.map((p, i) => [p[0] + (hedefK[i][0] - p[0]) * 0.6, p[1] + (hedefK[i][1] - p[1]) * 0.6]) : hedefK;
+    if (an - sonBakis < 80 || v.readyState < 2 || document.hidden) return;
+    sonBakis = an;
+    const c = tuval(v, v.videoWidth, v.videoHeight, 320 * Math.max(1, v.videoHeight / v.videoWidth)), kucuk = TN.tuvalGri(c), q = globalThis.Sablon.kagitKoseleri(kucuk), g = T.gozcu(kucuk, q);
+    if (g.degisti) havuz.yeniParca();
+    const p = havuz.parca(), doydu = havuz.doydu(p), n = havuz.bekleyen(p);
+    // kâğıt okunduysa ara sıra bakılır (değişmiş olabilir); okunmadıysa sabit anlarda sık sık
+    const ara = doydu ? 350 : p.islenen > 8 && !p.iyi ? 500 : g.sabit ? 100 : 260;
+    if (an - T.sonKare > Math.max(ara, T.sure * 3, g.hareketli ? 300 : 0) && n < (doydu ? 1 : 5)) {
+      T.sonKare = an;
+      const r = TN.tuvalGri(tuval(v, v.videoWidth, v.videoHeight, 2200));
+      havuz.ver(r, A.keskinlik(r), !!q);
+      T.sure = T.sure * 0.7 + (performance.now() - an) * 0.3;
+    }
+    havuz.bitenler();
+    if (u.isConnected) ustuneCiz(v, u, q ? q.map((z) => [z[0] * v.videoWidth / c.width, z[1] * v.videoHeight / c.height]) : null, havuz.parca());
+  }
+  function ustuneCiz(v, u, canli, pr) {
+    const s = pr.kagit ? pr.kagit.s : pr.qrS, d = s && { tip: s.tur === 'tamam' ? 'tamam' : 'uyari', ad: s.baslik, alt: s.supheli ? s.supheli + ' soruya bak' : s.bekleyen ? 'Kimin olduğunu sonra seç' : '' };
+    if (s && T.ondeki !== s) ileti((s.bekleyen || s.sinavBekliyor ? '' : '✓ ') + s.baslik + (s.no && s.supheli ? ' · ' + s.supheli + ' soruya bak' : ''), s.tur);
+    T.ondeki = s;
+    koseler = canli ? (koseler ? koseler.map((p, i) => [p[0] + (canli[i][0] - p[0]) * 0.6, p[1] + (canli[i][1] - p[1]) * 0.6]) : canli) : d ? koseler : null;
     const W = u.clientWidth, H = u.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
     if (u.width !== Math.round(W * dpr)) { u.width = Math.round(W * dpr); u.height = Math.round(H * dpr); }
     const x = u.getContext('2d'), o = Math.min(W / v.videoWidth, H / v.videoHeight), ox = (W - v.videoWidth * o) / 2, oy = (H - v.videoHeight * o) / 2;
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     u.dataset.durum = d ? d.tip : koseler ? 'kagit' : '';
-    if (!koseler) return;
-    const p = koseler.map((z) => [ox + z[0] * o, oy + z[1] * o]), renk = !d || d.tip === 'bakiliyor' ? '#ffffff' : d.tip === 'tamam' ? '#22c55e' : '#f59e0b';
+    const kose = koseler || (d && [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]].map(([a, b]) => [a * v.videoWidth, b * v.videoHeight])); // kenarı seçilmiyor (beyaz masa)
+    if (!kose) return;
+    const p = kose.map((z) => [ox + z[0] * o, oy + z[1] * o]), renk = !d ? '#ffffff' : d.tip === 'tamam' ? '#22c55e' : '#f59e0b';
     x.beginPath(); p.forEach((z, i) => (i ? x.lineTo(...z) : x.moveTo(...z))); x.closePath();
-    if (d && d.tip !== 'bakiliyor') { x.fillStyle = d.tip === 'tamam' ? 'rgba(34,197,94,.22)' : 'rgba(245,158,11,.22)'; x.fill(); }
-    x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = renk; x.stroke();
-    if (!d || d.tip === 'bakiliyor') return;
-    const [cx, cy] = orta(p), R = Math.max(30, Math.min(64, Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) * 0.17));
+    if (d) { x.fillStyle = d.tip === 'tamam' ? 'rgba(34,197,94,.22)' : 'rgba(245,158,11,.22)'; x.fill(); }
+    x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = renk; if (koseler) x.stroke();
+    if (!d) return;
+    const cx = p.reduce((t, z) => t + z[0], 0) / 4, cy = p.reduce((t, z) => t + z[1], 0) / 4, R = Math.max(30, Math.min(64, Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) * 0.17));
     x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fillStyle = renk; x.fill();
     x.beginPath(); x.moveTo(cx - R * 0.45, cy + R * 0.02); x.lineTo(cx - R * 0.12, cy + R * 0.36); x.lineTo(cx + R * 0.48, cy - R * 0.34); x.lineWidth = R * 0.2; x.lineCap = 'round'; x.strokeStyle = '#fff'; x.stroke();
     x.font = '600 16px sans-serif'; x.textAlign = 'center';
     [d.ad, d.alt].filter(Boolean).forEach((m, i) => { const g = Math.min(W - 16, x.measureText(m).width + 20), y = cy + R + 12 + i * 30; x.fillStyle = 'rgba(16,22,20,.82)'; x.fillRect(cx - g / 2, y, g, 27); x.fillStyle = '#fff'; x.fillText(m, cx, y + 19, g - 12); });
   }
+  function sayacMetni() { const a = havuz ? havuz.arkada() : 0; return [T.sayfalar.length + ' kâğıt', a ? a + ' tanesi arkada okunuyor' : '', T.kacan ? T.kacan + ' okunamadı' : ''].filter(Boolean).join(' · '); }
+  function sayacYaz() { const e = document.querySelector('.kamera-sayac'); if (e) e.textContent = sayacMetni(); }
   async function elleCek() {
     const v = T.video;
     if (!v) return;
-    await sayfaAl(tuval(v, v.videoWidth, v.videoHeight, 3200), true);
+    const c = tuval(v, v.videoWidth, v.videoHeight, 3200);
+    if (!await tuvalOku(c)) { const s = await sayfaAl(c, true); if (!s.kod) s.tuval = c; }
     listeYenile();
   }
 
@@ -326,63 +369,80 @@
   // ---------- Tara ekranı ----------
   function taraEkrani() {
     const kok = h('section', { sinif: 'ekran dar', 'data-test': 'tara' });
-    kok.append(h('h1', null, 'Tara'));
-    kok.append(h('p', { sinif: 'ipucu' }, 'Yoklama kâğıtlarını ve optik formları sırayla kameraya göster. Hangi sınav, hangi salon olduğunu panel kendisi anlar.'));
-    const sinavlar = N().veri().oturumlar.flatMap((o) => o.sinavlar.map((s) => [o.id + '|' + s.id, s.ad + ' · ' + o.tarih.split('-').reverse().join('.')]));
-    kok.append(N().alan('Ne tarıyorsun?', h('select', { 'data-test': 'tara-hedef', value: hedef() ? T.hedef : '', onchange: (e) => { T.hedef = e.target.value; T.durum = null; T.bekle = 0; N().ciz(); } },
-      h('option', { value: '' }, 'Panelin bastığı kâğıtlar (QR\'lı)'), sinavlar.length ? h('optgroup', { label: 'Yayınevi optikleri, sınavı:' }, sinavlar.map(([k, ad]) => h('option', { value: k }, ad))) : null)));
-    if (hedef()) kok.append(h('div', { sinif: 'taninan', 'data-test': 'taninan-formlar' }, TN.liste().length ? [h('span', { sinif: 'ikincil' }, 'Tanıdığım formlar:'), TN.liste().map((f) => h('span', { sinif: 'rozet-salon tamam' }, f.ad,
-      h('button', { type: 'button', sinif: 'bag', title: 'Bu form tanımını başka bilgisayara ya da telefona ver', onclick: () => N().ver('form-' + f.ad.replace(/[^\p{L}\p{N}]+/gu, '-') + '.json', new TextEncoder().encode(JSON.stringify({ nsrForm: 1, sablon: f })), 'application/json') }, 'paylaş'),
-      h('button', { type: 'button', sinif: 'bag tehlike', 'aria-label': f.ad + ' formunu sil', onclick: () => TN.sil(f.id) }, 'sil')))]
-      : h('span', { sinif: 'ikincil' }, 'Henüz tanıdığım form yok. İlk formu göster (dolu da olabilir), "Bu formu tanıt"a bas; numara, isim ve dersler nerede diye sorarım. Sonrakileri kendim okurum.')));
+    if (!T.akis) kok.append(h('h1', null, 'Tara'));
+    if (!T.akis) kok.append(h('p', { sinif: 'ipucu' }, 'Kâğıtları art arda kameraya göster, tik beklemeden sıradakine geçebilirsin: okunmayanlar arkada okunur. Yoklama kâğıdı ile optik karışık olabilir.'));
+    bekleyenleriYerlestir();
+    const he = hedef(), degis = (x) => { T.hedef = x; bekleyenleriYerlestir(); N().ciz(); };
+    const kamYer = h('div'); kok.append(kamYer);
+    if (oturumlar().length) kok.append(N().alan('Optikler hangi sınavın?', h('select', { 'data-test': 'tara-hedef', value: T.hedef, onchange: (e) => degis(e.target.value) },
+      h('option', { value: '' }, he && !T.hedef ? 'Kendiliğinden: ' + oturumAdi(he.oturum) : 'Kendiliğinden: öğrencinin yerleştiği sınav'), oturumlar().filter((o) => o.sinavlar.length).flatMap((o) => (o.yerlesim ? [[o.id + '|' + o.sinavlar[0].id, oturumAdi(o)]] : o.sinavlar.map((s) => [o.id + '|' + s.id, s.ad + ' · ' + o.tarih.split('-').reverse().join('.')]))).map(([k, ad]) => h('option', { value: k }, ad)))));
+    const askida = T.sayfalar.filter((s) => s.sinavBekliyor).length;
+    if (askida) kok.append(h('div', { sinif: 'soru-serit', role: 'status', 'data-test': 'sinav-sor' }, h('strong', null, askida + ' optik okundu. Hangi sınavın?'), h('div', { sinif: 'eylemler' }, oturumlar().filter((o) => o.sinavlar.length).slice(-6).reverse().map((o) => h('button', { type: 'button', sinif: 'dugme', onclick: () => degis(o.id + '|' + o.sinavlar[0].id) }, oturumAdi(o))))));
     if (T.akis) {
-      const kare = h('div', { sinif: 'kamera' }, T.video, T.ustu, h('div', { sinif: 'kamera-ileti ' + T.iletiTur, role: 'status' }, T.ileti));
-      kok.append(kare, h('div', { sinif: 'eylemler' },
-        hedef() ? h('button', { type: 'button', sinif: 'dugme' + (TN.liste().length ? '' : ' ana-dugme'), 'data-test': 'form-tanit', onclick: () => { const c = tuval(T.video, T.video.videoWidth, T.video.videoHeight, 3200); kameraKapat(); tanit(c, true); } }, 'Bu formu tanıt')
-          : h('button', { type: 'button', sinif: 'dugme', 'data-test': 'elle-cek', onclick: elleCek }, 'Elle çek'),
-        h('button', { type: 'button', sinif: 'dugme', 'data-test': 'kamera-kapat', onclick: () => { kameraKapat(); N().ciz(); } }, 'Kamerayı kapat')));
+      kamYer.append(h('div', { sinif: 'kamera' }, T.video, T.ustu, h('div', { sinif: 'kamera-sayac', 'data-test': 'sayac' }, sayacMetni()), h('div', { sinif: 'kamera-ileti ' + T.iletiTur, role: 'status' }, T.ileti)), h('div', { sinif: 'eylemler' },
+        h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'kamera-kapat', onclick: () => { kameraKapat(); N().ciz(); } }, 'Bitti'),
+        T.isikVar ? h('button', { type: 'button', sinif: 'dugme', 'aria-pressed': String(!!T.isik), onclick: async (e) => { T.isik = !T.isik; e.target.setAttribute('aria-pressed', String(T.isik)); try { await T.akis.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: T.isik }] }); } catch (_) { /* yanmadı */ } } }, 'Işık') : null,
+        h('button', { type: 'button', sinif: 'bag', 'data-test': 'elle-cek', onclick: elleCek }, 'Elle çek'),
+        h('button', { type: 'button', sinif: 'bag', 'data-test': 'form-tanit', onclick: () => { const c = tuval(T.video, T.video.videoWidth, T.video.videoHeight, 3200); kameraKapat(); tanit(c, true); } }, 'Bu formu tanıt')));
       setTimeout(() => { if (T.video && T.video.paused) T.video.play().catch(() => {}); }, 0); // yeniden çizimde video yerinden oynar
     } else {
       const dosya = h('input', { type: 'file', accept: '.pdf,image/*', multiple: true, hidden: true, 'data-test': 'tarama-dosya', onchange: (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) dosyaVer(f); } });
       kok.append(h('div', { sinif: 'eylemler' },
         h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'kamera-ac', onclick: kameraAc }, 'Kamerayı aç'),
         h('button', { type: 'button', sinif: 'dugme', 'data-test': 'tarama-yukle', onclick: () => dosya.click() }, 'PDF ya da fotoğraf yükle'), dosya));
+      kok.append(h('details', { sinif: 'katla', 'data-test': 'taninan-formlar' }, h('summary', null, 'Tanıdığım optikler: ' + TN.tumu().map((f) => f.ad).join(', ')), h('div', { sinif: 'taninan katla-ic' }, TN.tumu().map((f) => h('span', { sinif: 'rozet-salon tamam' }, f.ad, f.hazir ? null : [
+        h('button', { type: 'button', sinif: 'bag', title: 'Bu form tanımını başka bilgisayara ya da telefona ver', onclick: () => N().ver('form-' + f.ad.replace(/[^\p{L}\p{N}]+/gu, '-') + '.json', new TextEncoder().encode(JSON.stringify({ nsrForm: 1, sablon: f })), 'application/json') }, 'paylaş'),
+        h('button', { type: 'button', sinif: 'bag tehlike', 'aria-label': f.ad + ' formunu sil', onclick: () => TN.sil(f.id) }, 'sil')])), h('span', { sinif: 'ikincil' }, 'Başka bir yayınevinin optiğiyse kamerayı aç, kâğıdı gösterip "Bu formu tanıt"a bas; bir kez tanıtman yeter.'))));
     }
     if (T.islem) kok.append(h('p', { sinif: 'ikincil', role: 'status' }, T.islem));
+    const ak = aktifOturum();
+    if (ak && ak.yerlesim) { const l = KT.liste(N().veri(), ak), n = l.filter((x) => x.optik).length; if (n) kok.append(h('div', { sinif: 'eksik-serit' }, h('span', { 'data-test': 'optik-durum' }, h('strong', null, n + ' / ' + l.length), ' öğrencinin optiği okundu'), h('button', { type: 'button', sinif: 'dugme' + (T.akis ? '' : ' ana-dugme'), 'data-test': 'eksik-ac', onclick: () => N().git('eksik/' + ak.id) }, 'Eksik yoklaması'))); }
     kok.append(listeOge());
     return kok;
   }
   // Yalnız liste yenilenir: kamera görüntüsü yerinden oynamaz
-  function listeYenile() { const e = document.querySelector('#tarama-liste'); if (e) e.replaceWith(listeOge()); }
+  function listeYenile() {
+    if (N().yol().ekran !== 'tara') return;
+    const e = document.querySelector('#tarama-liste');
+    if (e && e.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { document.activeElement.addEventListener('blur', () => setTimeout(listeYenile, 200), { once: true }); return; } // hoca numara yazıyor
+    if (e) e.replaceWith(listeOge());
+    const o = aktifOturum(), d = document.querySelector('[data-test=optik-durum] strong'), l = o && o.yerlesim ? KT.liste(N().veri(), o) : [], n = l.filter((x) => x.optik).length;
+    if (d) d.textContent = n + ' / ' + l.length;
+    const e2 = document.querySelector('[data-test=sinav-sor] strong'), ask = T.sayfalar.filter((s) => s.sinavBekliyor).length;
+    if (e2) e2.textContent = ask + ' optik okundu. Hangi sınavın?';
+    if ((n && !d) || !!ask !== !!e2) N().ciz();
+    sayacYaz();
+  }
+  const sayfaUnut = (s) => { if (s.kagit && havuz) havuz.unut(s.kagit); }; // silinen kâğıt yeniden gösterilirse baştan okunur
   async function sayfaDuzelt(s) {
     const o = N().veri().oturumlar.find((x) => x.id === s.oturum);
     if (!o || !o.optik || !o.optik[s.no]) { N().bildir('Bu optik silinmiş.'); return; }
     const y = await globalThis.Duzelt.ac(o, s.no, s);
     if (!y) return;
-    if (y.sil) { T.sayfalar.splice(T.sayfalar.indexOf(s), 1); if (s.kod) T.gorulen.delete(anahtar(s.kod)); T.gorulen.delete(s.anahtar); } else {
+    if (y.sil) { T.sayfalar.splice(T.sayfalar.indexOf(s), 1); sayfaUnut(s); } else {
       const og = N().veri().ogrenciler.find((x) => x.no === y.no);
-      s.no = y.no; s.supheli = 0; s.tur = 'tamam'; s.baslik = og.ad + ' · ' + og.sube; s.not = 'Elle düzeltildi'; if (s.anahtar) s.anahtar = formAnahtar(y.no);
+      s.no = y.no; s.supheli = 0; s.tur = 'tamam'; s.baslik = og.ad + ' · ' + og.sube; s.not = 'Elle düzeltildi'; s.elle = true;
     }
     listeYenile();
   }
   function listeOge() {
     const kok = h('div', { id: 'tarama-liste' });
     if (T.sayfalar.length) {
-      const og = N().veri().ogrenciler;
-      kok.append(h('h2', { sinif: 'alt-baslik' }, T.sayfalar.length + ' sayfa'),
+      const og = N().veri().ogrenciler, hepsi = T.sayfalar, l = T.akis && !T.hepsi && hepsi.length > 15 ? hepsi.filter((s, i) => i >= hepsi.length - 8 || s.bekleyen) : hepsi;
+      kok.append(h('h2', { sinif: 'alt-baslik' }, hepsi.length + ' sayfa'),
         h('div', { sinif: 'eylemler' },
           h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'pdf-kaydet', onclick: () => pdfVer(false) }, 'PDF kaydet'),
           mobil() ? h('button', { type: 'button', sinif: 'dugme', onclick: () => pdfVer(true) }, 'PDF paylaş') : null,
-          h('button', { type: 'button', sinif: 'bag tehlike', onclick: () => { T.sayfalar = []; T.gorulen.clear(); N().ciz(); } }, 'Listeyi temizle')),
-        h('div', { sinif: 'liste' }, T.sayfalar.map((s, i) => h('div', { sinif: 'satir tarama ' + s.tur, 'data-test': 'tarama' },
-          h('span', { sinif: 'satir-orta' }, h('strong', null, s.baslik), h('span', { sinif: s.tur === 'uyari' ? 'uyari-yazi' : 'ikincil' }, s.not),
+          h('button', { type: 'button', sinif: 'bag tehlike', onclick: () => { T.sayfalar = []; T.kacan = 0; if (havuz) havuz.sifirla(); N().ciz(); } }, 'Listeyi temizle')),
+        h('div', { sinif: 'liste' }, l.map((s) => h('div', { sinif: 'satir tarama ' + s.tur, 'data-test': 'tarama' },
+          h('span', { sinif: 'satir-orta' }, h('strong', null, s.baslik), s.bilgi ? h('span', { sinif: 'ikincil', 'data-test': 'sayfa-bilgi' }, s.bilgi) : null, h('span', { sinif: s.tur === 'uyari' ? 'uyari-yazi' : 'ikincil' }, s.not),
             s.bekleyen ? h('span', { sinif: 'secenekler' }, h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Öğrenci no', value: s.okunan, 'aria-label': 'Öğrenci no', oninput: (e) => { s.okunan = e.target.value.trim(); } }),
-              h('button', { type: 'button', sinif: 'dugme kucuk', onclick: () => { if (!og.some((x) => x.no === s.okunan)) { N().bildir('Bu numara listede yok.'); return; } if (s.ata) s.ata(og.find((x) => x.no === s.okunan), ''); else isle(s, s.bekleyen, s.okunan); N().ciz(); } }, 'Bu öğrenci')) : null),
+              h('button', { type: 'button', sinif: 'dugme kucuk', onclick: () => { if (!og.some((x) => x.no === s.okunan)) { N().bildir('Bu numara listede yok.'); return; } if (s.ata) s.ata(og.find((x) => x.no === s.okunan), '', true); else isle(s, s.bekleyen, s.okunan); N().ciz(); } }, 'Bu öğrenci')) : null),
           h('span', { sinif: 'satir-eylem' },
-            s.tuval ? h('button', { type: 'button', sinif: 'dugme kucuk ana-dugme', 'data-test': 'sayfa-tanit', onclick: () => { if (!hedef()) { tanit(s.tuval); return; } T.sayfalar.splice(i, 1); tanit(s.tuval, false); } }, 'Bu formu tanıt') : null,
+            s.tuval ? h('button', { type: 'button', sinif: 'dugme kucuk ana-dugme', 'data-test': 'sayfa-tanit', onclick: () => { T.sayfalar.splice(T.sayfalar.indexOf(s), 1); tanit(s.tuval, false); } }, 'Bu formu tanıt') : null,
             s.no && s.oturum ? h('button', { type: 'button', sinif: 'dugme kucuk' + (s.supheli ? ' ana-dugme' : ''), 'data-test': 'sayfa-duzelt', onclick: () => sayfaDuzelt(s) }, s.supheli ? 'Kontrol et' : 'Düzelt') : null,
-            s.oturum ? h('button', { type: 'button', sinif: 'dugme kucuk', onclick: () => N().git('katilim/' + s.oturum) }, 'Yoklama') : null,
-            h('button', { type: 'button', sinif: 'dugme kucuk tehlike', 'aria-label': s.baslik + ' sayfasını sil', onclick: () => { T.sayfalar.splice(i, 1); if (s.kod) T.gorulen.delete(anahtar(s.kod)); if (s.anahtar) T.gorulen.delete(s.anahtar); N().ciz(); } }, 'Sil')))).reverse()));
+            s.oturum && s.kod && s.kod.tur === 'yoklama' ? h('button', { type: 'button', sinif: 'dugme kucuk', onclick: () => N().git('katilim/' + s.oturum) }, 'Yoklama') : null,
+            h('button', { type: 'button', sinif: 'dugme kucuk tehlike', 'aria-label': s.baslik + ' sayfasını sil', onclick: () => { T.sayfalar.splice(T.sayfalar.indexOf(s), 1); sayfaUnut(s); N().ciz(); } }, 'Sil')))).reverse()), l.length < hepsi.length ? h('button', { type: 'button', sinif: 'bag', onclick: () => { T.hepsi = true; listeYenile(); } }, 'Hepsini göster (' + hepsi.length + ')') : '');
     }
     return kok;
   }
@@ -398,7 +458,8 @@
     const txt = h('input', { type: 'file', accept: '.txt,.dat', hidden: true, 'data-test': 'optik-txt', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) txtYukle(o, f); } });
     kok.append(h('a', { sinif: 'geri', href: '#/sonuc/' + id }, '← ' + o.sinavlar.map((x) => x.ad).join(' + ')),
       h('div', { sinif: 'ekran-ust' }, h('h1', null, 'Yoklama ve optik'), h('div', { sinif: 'eylemler' },
-        h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'taramaya-git', onclick: () => N().git('tara') }, 'Kâğıt tara'),
+        h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'taramaya-git', onclick: () => { T.hedef = o.id + '|' + o.sinavlar[0].id; N().git('tara'); } }, 'Kâğıt tara'),
+        h('button', { type: 'button', sinif: 'dugme', onclick: () => N().git('eksik/' + id) }, 'Eksik yoklaması'),
         h('button', { type: 'button', sinif: 'dugme', 'data-test': 'okulizyon', onclick: () => okulizyon(o) }, 'Okulizyon dosyası'),
         h('button', { type: 'button', sinif: 'dugme', 'data-test': 'yoklama-excel', onclick: () => excel(o, l) }, 'Excel'),
         h('button', { type: 'button', sinif: 'dugme', onclick: () => txt.click() }, 'Optik okuyucu dosyası yükle'), txt)));
@@ -423,6 +484,28 @@
           x.neden === 'elle' ? h('button', { type: 'button', sinif: 'bag', onclick: () => yaz(x.no, null) }, 'Geri al') : null)))))));
     return kok;
   }
+  // ---------- Eksik yoklaması: tarama bitince optiği okunmayanlar ----------
+  function eksikEkrani(id) {
+    const veri = N().veri(), o = oturumlar().find((x) => x.id === id);
+    if (!o || !o.yerlesim) { N().git('tara'); return null; }
+    const l = KT.liste(veri, o), eksik = l.filter((x) => !x.optik), kok = h('section', { sinif: 'ekran dar', 'data-test': 'eksik' }), sahipsiz = T.sayfalar.filter((s) => s.oturum === id && s.bekleyen && s.ata), a = havuz ? havuz.arkada() : 0;
+    const yaz = (nolar, d) => { nolar.forEach((no) => KT.elleYaz(o, no, d)); N().degisti(); N().ciz(); };
+    kok.append(h('a', { sinif: 'geri', href: '#/tara' }, '← Tara'), h('h1', null, 'Eksik yoklaması'), h('p', { sinif: 'ikincil' }, oturumAdi(o)),
+      h('p', { sinif: 'eksik-ozet', 'data-test': 'eksik-ozet' }, h('strong', null, (l.length - eksik.length) + ' / ' + l.length), ' optik okundu. ', eksik.length ? eksik.length + ' öğrencinin optiği yok.' : 'Eksik yok.'),
+      a ? h('p', { sinif: 'ikincil', role: 'status' }, a + ' kâğıt hâlâ arkada okunuyor.') : '');
+    if (sahipsiz.length) kok.append(h('h2', { sinif: 'alt-baslik' }, 'Sahibi bulunamayan ' + sahipsiz.length + ' kâğıt'), h('div', { sinif: 'liste' }, sahipsiz.map((s) => h('div', { sinif: 'satir tarama uyari', 'data-test': 'sahipsiz' }, h('span', { sinif: 'satir-orta' }, h('strong', null, s.baslik), h('span', { sinif: 'uyari-yazi' }, s.not),
+      h('select', { 'aria-label': 'Bu kâğıt kimin', 'data-test': 'sahip-sec', onchange: (e) => { const k = veri.ogrenciler.find((x) => x.no === e.target.value); if (k) { s.ata(k, '', true); N().ciz(); } } }, h('option', { value: '' }, 'Bu kâğıt kimin?'), eksik.map((x) => h('option', { value: x.no }, x.ad + ' · ' + x.sube + ' · ' + x.no))))))));
+    const salonlar = [...new Set(l.map((x) => x.salon))];
+    for (const s of salonlar) {
+      const e = eksik.filter((x) => x.salon === s), n = l.filter((x) => x.salon === s).length; if (!e.length) continue;
+      kok.append(h('div', { sinif: 'eksik-bas' }, h('h2', { sinif: 'alt-baslik' }, (s || 'Salonu yok') + ' · ' + e.length + ' eksik'), h('span', { sinif: 'ikincil' }, (n - e.length) + ' / ' + n + ' okundu'),
+        e.length > 1 ? h('button', { type: 'button', sinif: 'bag', 'data-test': 'hepsi-girmedi', onclick: () => yaz(e.map((x) => x.no), 'yok') }, 'Hepsi girmedi') : null),
+      h('div', { sinif: 'liste' }, e.map((x) => { const d = x.neden === 'elle' ? x.durum : ''; return h('div', { sinif: 'satir tarama' + (d === 'girmedi' ? '' : ' uyari'), 'data-test': 'eksik-satir', 'data-no': x.no }, h('span', { sinif: 'satir-orta' }, h('strong', null, x.ad), h('span', { sinif: 'ikincil' }, [x.sube, x.no, x.yerNo && x.yerNo + '. yer', x.neden !== 'elle' && x.neden === 'yoklama' && 'yoklama kâğıdında yok yazıyor', d === 'girdi' && 'girdi ama kâğıdı yok'].filter(Boolean).join(' · '))),
+        h('span', { sinif: 'satir-eylem' }, [['girmedi', 'yok', 'Girmedi'], ['girdi', 'var', 'Girdi']].map(([k, v, ad]) => h('button', { type: 'button', sinif: 'dugme kucuk' + (d === k ? ' ana-dugme' : ''), 'aria-pressed': String(d === k), 'data-test': 'eksik-' + k, onclick: () => yaz([x.no], d === k ? null : v) }, ad)))); })));
+    }
+    kok.append(h('div', { sinif: 'eylemler' }, h('button', { type: 'button', sinif: 'dugme', onclick: () => { N().git('tara'); setTimeout(kameraAc, 50); } }, 'Eksikleri tara'), h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'eksik-okulizyon', onclick: () => okulizyon(o) }, 'Okulizyon dosyası'), h('button', { type: 'button', sinif: 'bag', onclick: () => N().git('katilim/' + id) }, 'Bütün yoklama')));
+    return kok;
+  }
   const formBul = (o, sinavId) => o.sinavlar.find((s) => s.id === sinavId);
 
   async function cevapPenceresi(o, x) {
@@ -434,7 +517,7 @@
     return o.sinavlar.length > 1 ? N().alan('Hangi sınav?', h('select', { value: secili, 'data-test': 'oz-sinav', onchange: (e) => degis(e.target.value) }, o.sinavlar.map((s) => h('option', { value: s.id }, s.ad)))) : null;
   }
   async function okulizyon(o) {
-    const veri = N().veri(), d = JSON.parse(JSON.stringify(veri.optikDuzen || KT.VARSAYILAN()));
+    const veri = N().veri(), d = KT.duzenTamamla(JSON.parse(JSON.stringify(veri.optikDuzen || KT.VARSAYILAN())));
     let sid = o.sinavlar[0].id;
     const govde = h('div', { sinif: 'okulizyon' });
     const kisiler = () => KT.liste(veri, o).filter((x) => x.sinavId === sid && x.optik && x.durum !== 'girmedi');
@@ -448,7 +531,7 @@
         sinavSec(o, sid, (v) => { sid = v; ciz(); }),
         h('p', { 'data-test': 'oz-sayi' }, h('strong', null, l.length + ' öğrencinin optiği'), ' dosyaya yazılacak.', optiksiz ? h('span', { sinif: 'uyari-yazi' }, ' ' + optiksiz + ' kişi sınava girmiş görünüyor ama optiği yok.') : null),
         h('details', { sinif: 'katla', open: !veri.optikDuzen }, h('summary', null, 'Sütun düzeni (Okulizyon\'a bir kez tanıtılır)'), h('div', { sinif: 'katla-ic' },
-          h('ol', { sinif: 'ikincil' }, h('li', null, 'Okulizyon\'da Sınav Yükleme sayfasını aç, "Optik form seçiniz" yanındaki + ile yeni form ekle.'), h('li', null, 'Aşağıdaki başlangıç ve uzunlukları oraya aynen yaz. Hazır bir formun varsa buradaki sayıları ona göre değiştir.')),
+          h('ol', { sinif: 'ikincil' }, h('li', null, 'Okulizyon\'da Sınav Yükleme sayfasını aç, "Optik form seçiniz" yanındaki + ile yeni form ekle.'), h('li', null, 'Aşağıdaki başlangıç ve uzunlukları oraya aynen yaz. Hazır bir formun varsa buradaki sayıları ona göre değiştir. Uzunluğu 0 olan alan dosyaya yazılmaz.')),
           h('table', { sinif: 'tablo' }, h('thead', null, h('tr', null, ['Alan', 'Başlangıç', 'Uzunluk'].map((x) => h('th', null, x)))), h('tbody', null, sabit, cevap)))),
         hata ? h('p', { sinif: 'hata-yazi', 'data-test': 'oz-hata' }, hata) : null,
         l.length && !hata ? h('pre', { sinif: 'onizleme', 'data-test': 'oz-onizleme' }, KT.txtYaz(d, f, l.slice(0, 3))) : null,
@@ -496,5 +579,5 @@
     N().ver('yoklama-' + o.tarih + '-' + o.saat.replace(':', '') + '.xlsx', X.olustur([sayfa('Girmeyenler', sirali.filter((x) => x.durum === 'girmedi')), sayfa('Yoklama', sirali)]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
 
-  globalThis.Tara = { taraEkrani, katilimEkrani, dosyaVer, gelenKontrol, kameraKapat };
+  globalThis.Tara = { taraEkrani, katilimEkrani, eksikEkrani, dosyaVer, gelenKontrol, kameraKapat };
 })();

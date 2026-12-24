@@ -1,0 +1,150 @@
+/* Akarken okuma: kareler sıraya girer, birkaç işçi arkada okur, aynı kâğıdın kareleri birleşir. DOM yok; globalThis.Akis.
+   parça: kameranın önünde duran bir kâğıt (kare göndermeye ara verilmeden). Hoca sıradakine geçse de eski parçanın kareleri okunmaya devam eder.
+   kâğıt: karelerin birleşimi {id (form), n: kaç kare, birlesik, kr: karar, im, s: yazıldığı sayfa, tamam} */
+(function () {
+  'use strict';
+  const L = globalThis.Kilit, SINIR = 12, KARE = 5;
+  // o: {adet, isciAc(geldi, bozuldu) → {ver(m, tasi)}, formlar() → [F], kimMi(kr) → öğrenci belli mi, yaz(kagit), qr(yanit, sor, parca) → söz, kacti(parca), degisti()}
+  function kur(o) {
+    const isciler = [], kuyruk = [], istek = [], kagitlar = [];
+    let parca = null, parcaNo = 0, imza = '', once = 'form', kapali = false;
+    const F = new Map();
+
+    // ---------- işçiler ----------
+    function isciKur() {
+      const i = { mesgul: false, coz: null };
+      const geldi = (x) => { const c = i.coz; i.coz = null; if (c) c(x); };
+      i.w = o.isciAc(geldi, () => geldi({ tip: 'hata', kod: 'ISCI', ileti: '' }));
+      i.sor = (m, tasi) => new Promise((coz) => { i.coz = coz; i.w.ver(m, tasi); });
+      isciler.push(i); formVer(i);
+    }
+    function formVer(i) {
+      i.w.ver({ tur: 'formlar', idler: [...F.keys()] });
+      for (const [id, f] of F) i.w.ver({ tur: 'form', sablon: { id, ad: f.sablon.ad, w: f.sablon.w, h: f.sablon.h, alanlar: f.sablon.alanlar }, ref: { g: f.ref.g, w: f.ref.w, h: f.ref.h } });
+    }
+    async function hazirla() { // tanınan formlar değiştiyse işçilere de öğretir
+      const l = await o.formlar(), im = l.map((f) => f.sablon.id).join();
+      if (im !== imza) { imza = im; F.clear(); l.forEach((f) => F.set(f.sablon.id, f)); isciler.forEach(formVer); }
+      while (isciler.length < o.adet) isciKur();
+    }
+
+    // ---------- sıra ----------
+    const bekleyen = (p) => kuyruk.reduce((t, x) => t + (x.p === p), 0);
+    const doydu = (p) => !!(p.kagit && p.kagit.tamam) || p.qrTamam;
+    function yeniParca() {
+      if (parca) { if (!parca.gelen) return parca; parca.acik = false; }
+      return (parca = { no: ++parcaNo, acik: true, gelen: 0, islenen: 0, icerde: 0, iyi: 0, gorundu: false, kagit: null, qrTamam: false, son: 0, z: Date.now() });
+    }
+    function ver(r, keskin, kagitVar) {
+      const p = parca || yeniParca();
+      p.gelen++; p.son = Date.now(); if (kagitVar) p.gorundu = true;
+      kuyruk.push({ r, keskin, p });
+      if (kuyruk.length > SINIR) { // en çok karesi bekleyen kâğıdın en bulanığı düşer, hiçbir kâğıt karesiz kalmaz
+        const say = new Map(); kuyruk.forEach((x) => say.set(x.p, (say.get(x.p) || 0) + 1 + (doydu(x.p) ? 9 : 0)));
+        const cok = [...say].sort((a, b) => b[1] - a[1])[0][0], l = kuyruk.filter((x) => x.p === cok).sort((a, b) => a.keskin - b.keskin);
+        kuyruk.splice(kuyruk.indexOf(l[0]), 1);
+      }
+      dagit();
+    }
+    function sec() {
+      let en = null;
+      for (const x of kuyruk) { // önce hiç bakılmamış yeni kâğıt, sonra eskiler sırayla; bitmiş kâğıdın kareleri en son
+        const p = x.p, puan = (doydu(p) ? 0 : 1000) + (p === parca && p.islenen + p.icerde < 2 ? 500 : 0) - Math.min(400, p.no - kuyruk[0].p.no) + Math.min(0.9, x.keskin / 100);
+        if (!en || puan > en[0]) en = [puan, x];
+      }
+      if (en) kuyruk.splice(kuyruk.indexOf(en[1]), 1);
+      return en && en[1];
+    }
+    function dagit() {
+      if (kapali) return;
+      for (const i of isciler) {
+        if (i.mesgul) continue;
+        const is = istek.shift(), x = is ? null : sec();
+        if (!is && !x) return;
+        i.mesgul = true;
+        (is ? is(i) : isle(i, x)).catch((e) => console.error(e)).then(() => { i.mesgul = false; bitenler(); dagit(); });
+      }
+    }
+    async function isle(i, x) {
+      const p = x.p; p.icerde++;
+      try {
+        const y = await i.sor({ tur: 'kare', r: x.r, once }, [x.r.g.buffer]);
+        if (kapali) return;
+        p.sonuc = y.tip === 'hata' ? y : null;
+        if (y.tip === 'form') { once = 'form'; topla(p, y); } else if (y.tip === 'qr') { once = 'qr'; p.iyi++; await o.qr(y, i.sor, p); } else if (y.kod !== 'ISCI') p.hata = y.kod;
+      } finally { p.icerde--; p.islenen++; if (!kapali) o.degisti(p); }
+    }
+    // Sıraya girmeden tek resim (dosyadan): → işçinin yanıtı
+    const tek = (r, yalniz) => new Promise((coz) => { istek.push(async (i) => coz(await i.sor({ tur: 'kare', r, once: 'form', yalniz }, [r.g.buffer]))); dagit(); });
+
+    // ---------- aynı kâğıdın kareleri ----------
+    const net = (g) => g.keskin * g.blok.reduce((t, v) => t + v, 0);
+    function bul(p, id, g, kr) {
+      let en = null, bilinmez = null;
+      for (const k of kagitlar) if (k.id === id) { const v = L.ayniMi(k.birlesik, g); if (v < 0) bilinmez = k === p.kagit || (kr.no && k.kr.no === kr.no && k.kr.ad === kr.ad) ? k : bilinmez; else if (v >= 0.5 && (!en || v > en[0])) en = [v, k]; }
+      return en ? en[1] : bilinmez;
+    }
+    // p: parça ya da null (dosyadan). → kâğıt, boş formsa null
+    function topla(p, y) {
+      const f = F.get(y.id), g = y.g; if (!f) return null;
+      const ilk = L.karar(f, g);
+      if (ilk.isaret.length < 3) { if (p) { p.iyi++; p.hata = 'BOS'; } return null; }
+      let k = bul(p || {}, y.id, g, ilk);
+      if (!k) kagitlar.push(k = { id: y.id, F: f, n: 0, goz: [], birlesik: null, kr: null, im: null, imNet: 0, s: null, tamam: false, parcalar: new Set() });
+      if (p) { p.iyi++; p.kagit = k; k.parcalar.add(p); }
+      k.son = Date.now();
+      if (k.tamam) return k;
+      k.n++; const v = net(g);
+      if (v > k.imNet) { k.im = g.im; k.imNet = v; k.sablon = f.sablon; }
+      g.im = null; k.goz.push(g);
+      if (k.goz.length > KARE) k.goz.splice(k.goz.reduce((e, q, i) => (net(q) < net(k.goz[e]) ? i : e), 0), 1);
+      k.birlesik = L.birlestir(k.goz); k.kr = L.karar(f, k.birlesik);
+      const soru = k.kr.bolumler.reduce((t, b) => t + b.soru, 0), dersGor = !k.kr.eksik.some((e) => k.kr.bolumler.some((b) => b.ad === e)), kim = o.kimMi(k.kr);
+      const temiz = dersGor && kim && !k.kr.supheli;
+      if (p && (temiz ? k.n >= 2 : k.n >= 6 || (dersGor && kim && k.n >= 4))) bitir(k); // daha çok kare bir şey değiştirmiyor
+      if (p && (k.s || (dersGor && kim && (k.kr.supheli <= soru * 0.12 || k.n >= 3)) || k.tamam)) { o.yaz(k); if (k.tamam) k.im = null; }
+      return k;
+    }
+    function bitir(k) {
+      k.tamam = true; k.goz = [];
+      for (const p of k.parcalar) { const l = kuyruk.filter((x) => x.p === p); l.slice(0, -1).forEach((x) => kuyruk.splice(kuyruk.indexOf(x), 1)); } // son kare kalır: arada kâğıt değişmiş olabilir
+    }
+    // Hoca geçip gitti, bekleyen karesi de kalmadı: elde ne varsa yaz; hiç okunamadıysa haber ver
+    const biten = (p) => !bekleyen(p) && !p.icerde && (!p.acik || Date.now() - p.son > 2500);
+    function bitenler() {
+      for (const k of kagitlar) if (!k.s && !k.atla && k.parcalar.size && [...k.parcalar].every(biten)) { k.goz = []; o.yaz(k); }
+      for (const p of parcalar) if (!p.acik && biten(p)) { parcalar.delete(p); if (!p.iyi && p.gorundu && p.gelen >= 3) o.kacti(p); }
+    }
+    const parcalar = new Set(), yeni = () => { const p = yeniParca(); parcalar.add(p); return p; };
+    // Şu an önde duran dışında okunmayı bekleyen kâğıt sayısı
+    const arkada = () => { const s = new Set(); kuyruk.forEach((x) => { if (x.p !== parca && !doydu(x.p)) s.add(x.p); }); parcalar.forEach((p) => { if (p !== parca && p.icerde && !doydu(p)) s.add(p); }); return s.size; };
+    return {
+      hazirla, ver, tek, topla, yeniParca: yeni, bitenler, arkada, bekleyen, doydu, kagitlar,
+      parca: () => parca || yeni(), bosta: () => !kuyruk.length && !istek.length && isciler.every((i) => !i.mesgul),
+      unut: (k) => { const i = kagitlar.indexOf(k); if (i >= 0) kagitlar.splice(i, 1); }, sifirla: () => { kuyruk.length = 0; kagitlar.length = 0; parcalar.clear(); parca = null; },
+    };
+  }
+  // Karenin netliği: kenarların dikliği (seyrek örnek)
+  function keskinlik(r) {
+    const { g, w, h } = r; let t = 0, n = 0;
+    for (let y = 8; y < h - 8; y += 5) for (let x = 8 + (y % 4), i = y * w + x; x < w - 8; x += 5, i += 5) { t += Math.abs(g[i] - g[i + 2]) + Math.abs(g[i] - g[i + 2 * w]); n++; }
+    return t / n;
+  }
+  // Küçük karelerden: önümüzdeki kâğıt değişti mi, el sabit mi
+  function gozcu() {
+    let eski = null, eskiK = null, calkanti = 0;
+    return (kucuk, kose) => {
+      let fark = 0, kay = 0;
+      // 10×10'luk bölgelerin ortalaması: sık baskının kıpırtısı hareket sayılmasın
+      const W = Math.floor(kucuk.w / 10), H = Math.floor(kucuk.h / 10), b = new Float32Array(W * H);
+      for (let y = 0; y < H * 10; y++) for (let x = 0, i = y * kucuk.w, k = Math.floor(y / 10) * W; x < W * 10; x++, i++) b[k + Math.floor(x / 10)] += kucuk.g[i] / 100;
+      if (eski && eski.length === b.length) { for (let i = 0; i < b.length; i++) fark += Math.abs(b[i] - eski[i]); fark /= b.length; }
+      if (kose && eskiK) kay = Math.max(...kose.map((p, i) => Math.hypot(p[0] - eskiK[i][0], p[1] - eskiK[i][1]))) / kucuk.w; else if (!!kose !== !!eskiK) kay = 0.1;
+      eski = b; eskiK = kose;
+      const buyuk = fark > 9 || kay > 0.07; let degisti = false;
+      if (buyuk) calkanti++; else { degisti = calkanti > 0; calkanti = 0; } // yersiz bölünme zararsız: kareler sonra yine birleşir
+      return { degisti, sabit: kay < 0.012 && fark < 4, hareketli: buyuk, fark, kay };
+    };
+  }
+  globalThis.Akis = { kur, keskinlik, gozcu };
+})();
