@@ -1,0 +1,51 @@
+/* Okunan optiği düzeltme: hoca kâğıdın o satırını görür, şıkka dokunup değiştirir. globalThis.Duzelt. */
+(function () {
+  'use strict';
+  const N = () => globalThis.NSR, h = (...a) => N().h(...a);
+  // o: oturum, no: öğrenci, sayfa: varsa taranmış sayfa {jpeg, kutu(bolum, i)} → [x, y, w, h] oran
+  async function ac(o, no, sayfa) {
+    const veri = N().veri(), k0 = o.optik[no], s = o.sinavlar.find((x) => x.id === k0.sinavId) || o.sinavlar[0], f = N().formAl(s), harf = 'ABCDEFGH'.slice(0, f.sik);
+    const c = f.bolumler.map((b, i) => [...(k0.c[i] || '').padEnd(b.soru).slice(0, b.soru)]), ilk = c.map((x) => x.slice());
+    const suph = new Set((k0.q || []).map(([b, i]) => b + ':' + i));
+    let kitapcik = k0.k || '', yeniNo = no, bolum = suph.size ? 'bak' : 0, sil = false;
+    const url = sayfa && sayfa.jpeg ? URL.createObjectURL(new Blob([sayfa.jpeg], { type: 'image/jpeg' })) : '';
+    const govde = h('div', { sinif: 'duzelt' });
+    const kesit = (b, i) => { // kâğıttaki o satırın resmi
+      const k = url && sayfa.kutu && sayfa.kutu(b, i);
+      if (!k) return null;
+      const en = 190, w = en / k[2], y = w * sayfa.h / sayfa.w;
+      return h('span', { sinif: 'kesit', role: 'img', 'aria-label': 'Kâğıttaki satır', stil: { width: en + 'px', height: Math.min(80, y * k[3]) + 'px', backgroundImage: 'url(' + url + ')', backgroundSize: w + 'px ' + y + 'px', backgroundPosition: -k[0] * w + 'px ' + -k[1] * y + 'px' } });
+    };
+    const satir = (b, i) => {
+      const v = c[b][i], kok = h('div', { sinif: 'd-satir' + (suph.has(b + ':' + i) ? ' suph' : '') + (v !== ilk[b][i] ? ' degisti' : ''), 'data-test': 'd-' + b + '-' + i });
+      const sec = (x) => { c[b][i] = c[b][i] === x ? ' ' : x; kok.replaceWith(satir(b, i)); };
+      kok.append(h('b', null, (bolum === 'bak' ? f.bolumler[b].ad + ' ' : '') + (i + 1)), kesit(b, i) || '',
+        h('span', { sinif: 'd-siklar', role: 'group', 'aria-label': (i + 1) + '. soru' }, [...harf].map((x) => h('button', { type: 'button', sinif: 'd-sik' + (v === x ? ' secili' : ''), 'aria-pressed': String(v === x), onclick: () => sec(x) }, x)),
+          h('button', { type: 'button', sinif: 'd-sik genis' + (v === '*' ? ' secili' : ''), 'aria-pressed': String(v === '*'), title: 'İki şık işaretli', onclick: () => sec('*') }, 'çift')),
+        v === ' ' ? h('span', { sinif: 'ikincil' }, 'boş') : '');
+      return kok;
+    };
+    const ciz = () => {
+      const og = veri.ogrenciler.find((x) => x.no === yeniNo);
+      const sek = (k, ad) => h('button', { type: 'button', sinif: 'sec' + (bolum === k ? ' secili' : ''), 'aria-pressed': String(bolum === k), 'data-test': 'd-sekme-' + k, onclick: () => { bolum = k; ciz(); } }, ad);
+      const liste = bolum === 'bak' ? [...suph].map((x) => x.split(':').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1]) : c[bolum].map((_, i) => [bolum, i]);
+      govde.replaceChildren(
+        h('div', { sinif: 'yan' }, N().alan('Öğrenci no', h('input', { type: 'text', inputmode: 'numeric', value: yeniNo, 'data-test': 'd-no', onchange: (e) => { yeniNo = e.target.value.trim(); ciz(); } })),
+          N().alan('Kitapçık', h('select', { value: kitapcik, 'data-test': 'd-kitapcik', onchange: (e) => { kitapcik = e.target.value; } }, ['', 'A', 'B', 'C', 'D'].map((x) => h('option', { value: x }, x || 'Yok'))))),
+        h('p', { sinif: og ? 'ikincil' : 'hata-yazi', 'data-test': 'd-kim' }, og ? og.ad + ' · ' + og.sube + (yeniNo !== no && o.optik[yeniNo] ? ' (bu öğrencinin okunmuş optiği var, yerine geçer)' : '') : 'Bu numara listede yok.'),
+        h('div', { sinif: 'secenekler' }, suph.size ? sek('bak', 'Bakılacaklar (' + suph.size + ')') : null, f.bolumler.map((b, i) => sek(i, b.ad))),
+        h('div', { sinif: 'd-liste' }, liste.map(([b, i]) => satir(b, i))),
+        h('button', { type: 'button', sinif: 'bag tehlike', 'data-test': 'd-sil', onclick: () => { sil = !sil; ciz(); } }, sil ? 'Silmekten vazgeç' : 'Bu optiği sil'),
+        sil ? h('span', { sinif: 'hata-yazi' }, ' Tamam\'a basınca optik silinecek.') : '');
+    };
+    ciz();
+    const tamam = await N().pencere({ baslik: 'Optiği düzelt', govde, tamam: 'Tamam', test: 'duzelt', kontrol: () => sil || veri.ogrenciler.some((x) => x.no === yeniNo) });
+    if (url) URL.revokeObjectURL(url);
+    if (!tamam) return null;
+    delete o.optik[no];
+    if (!sil) o.optik[yeniNo] = Object.assign({}, k0, { k: kitapcik, c: c.map((x) => x.join('')), s: 0, q: [], elle: true });
+    N().degisti();
+    return { sil, no: yeniNo };
+  }
+  globalThis.Duzelt = { ac };
+})();

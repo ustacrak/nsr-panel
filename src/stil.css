@@ -420,3 +420,16 @@ select.dar { width: auto; }
 .cevap-yazi { font-family: ui-monospace, Consolas, monospace; letter-spacing: .08em; word-break: break-all; }
 .taninan { display: flex; gap: 6px 8px; flex-wrap: wrap; align-items: center; margin: -4px 0 12px; }
 .taninan .bag { min-height: 26px; font-size: 13px; padding: 0 0 0 8px; }
+
+/* ---- akarken tarama, düzeltme ---- */
+.kamera-ustu { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.duzelt .yan { margin-bottom: 4px; }
+.d-liste { max-height: 46vh; overflow: auto; margin: 10px 0; border: 1px solid var(--cizgi); border-radius: 6px; }
+.d-satir { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 5px 10px; border-bottom: 1px solid var(--cizgi); }
+.d-satir > b { min-width: 26px; }
+.d-satir.suph { background: #fff6e8; } .d-satir.degisti { background: var(--vurgu-acik); }
+.kesit { display: inline-block; border: 1px solid var(--cizgi); border-radius: 4px; background-repeat: no-repeat; flex: none; }
+.d-siklar { display: inline-flex; gap: 4px; }
+.d-sik { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--kenar); background: #fff; cursor: pointer; font-weight: 600; }
+.d-sik.genis { width: auto; border-radius: 19px; padding: 0 10px; font-weight: 400; font-size: 14px; }
+.d-sik.secili { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }

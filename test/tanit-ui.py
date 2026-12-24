@@ -66,6 +66,7 @@ with sync_playwright() as p:
     pg = ac(b, viewport={'width': 412, 'height': 900}, device_scale_factor=2, is_mobile=True, has_touch=True, permissions=['camera'])
     pg.click(T('sekme-ayarlar')); pg.set_input_files(T('yedek-dosya'), str(C / 'okul2.json')); pg.click(T('pencere-tamam')); pg.click(T('sekme-tara')); pg.select_option(T('tara-hedef'), 'tytoturum|stt'); pg.click(T('kamera-ac'))
     expect(pg.locator(T('tarama'))).to_have_count(3, timeout=40000); op = oku(pg); pg.screenshot(path=C / 'kamera.png')
+    k('formun üstünde tik/uyarı durumu görüldü', pg.wait_for_function("['tamam', 'uyari'].includes(document.querySelector('.kamera-ustu').dataset.durum)", timeout=8000)); pg.screenshot(path=C / 'tik.png')
     k('kamera: üç form peş peşe, dokunmadan ve doğru okundu', all(dogru_mu(op, i) for i in (4, 5, 6)), [i for i in (4, 5, 6) if not dogru_mu(op, i)])
     k('telefonda yatay taşma yok', pg.evaluate('document.documentElement.scrollWidth <= innerWidth'))
     b.close()

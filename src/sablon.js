@@ -524,7 +524,7 @@
   const ALFABE = { 29: 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ', 26: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 32: 'ABCÇDEFGĞHIİJKLMNOÖPQRSŞTUÜVWXYZ' };
   // k: hizala sonucu → {cevaplar: [bölüm], bolumler: [{ad, soru}], kitapcik, no, ad, noVar, supheli, isaret: [[x, y]]}
   function oku(F, k) {
-    const harf = 'ABCDEFGH', bol = new Map(), isaret = []; let no = '', ad = '', kitapcik = '', supheli = 0, noVar = false;
+    const harf = 'ABCDEFGH', bol = new Map(), isaret = [], suph = []; let no = '', ad = '', kitapcik = '', supheli = 0, noVar = false;
     F.sablon.alanlar.forEach((a, ai) => {
       const tb = F.taban[ai], iz = k.sira && k.sira[ai];
       if (a.tur === 'ad' && iz && iz.guven < GUVEN) return;
@@ -533,7 +533,7 @@
       const n = a.ters ? a.sutun : a.satir, m = a.ters ? a.satir : a.sutun, al = (i, j) => (a.ters ? net(j, i) : net(i, j)), koy = (i, j) => isaret.push(a.ters ? merkez(a, j, i) : merkez(a, i, j));
       if (a.tur === 'cevap') {
         let c = '';
-        for (let i = 0; i < n; i++) { const s = sec(Array.from({ length: m }, (_, j) => al(i, j))); if (s.s >= 0) koy(i, s.s); c += s.s >= 0 ? harf[s.s] : s.s === -2 ? '*' : ' '; if (!s.kesin) supheli++; }
+        for (let i = 0; i < n; i++) { const s = sec(Array.from({ length: m }, (_, j) => al(i, j))); if (s.s >= 0) koy(i, s.s); c += s.s >= 0 ? harf[s.s] : s.s === -2 ? '*' : ' '; if (!s.kesin) { supheli++; suph.push([a.ad, (bol.get(a.ad) || '').length + i]); } }
         bol.set(a.ad, (bol.get(a.ad) || '') + c); // aynı adlı parçalar tek bölümdür
       } else if (a.tur === 'no' || a.tur === 'ad') {
         const abc = ALFABE[n] || ALFABE[29];
@@ -548,15 +548,27 @@
         if (s.s >= 0) { kitapcik = harf[s.s]; isaret.push(merkez(a, Math.floor(s.s / a.sutun), s.s % a.sutun)); }
       }
     });
-    return { cevaplar: [...bol.values()], bolumler: [...bol].map(([b, c]) => ({ ad: b, soru: c.length })), kitapcik, no: no.trim().replace(/^0+(?=\d)/, ''), ad: ad.replace(/\s+/g, ' ').trim(), noVar, supheli, isaret };
+    return { cevaplar: [...bol.values()], bolumler: [...bol].map(([b, c]) => ({ ad: b, soru: c.length })), kitapcik, no: no.trim().replace(/^0+(?=\d)/, ''), ad: ad.replace(/\s+/g, ' ').trim(), noVar, supheli, isaret, suph: suph.map(([b, i]) => [[...bol.keys()].indexOf(b), i]) };
   }
   // Tanıtılan formun kendisini okur (sihirbazın son adımı)
   const kendisi = (ref) => ({ im: ref, kay: () => [0, 0] });
+  // Bir sorunun formdaki yeri (sayfaya oranla) → [x, y, w, h]; düzeltme ekranı o satırı gösterir
+  function satirKutusu(sablon, bolum, i) {
+    const adlar = [...new Set(sablon.alanlar.filter((a) => a.tur === 'cevap').map((a) => a.ad))];
+    for (const a of sablon.alanlar) {
+      if (a.tur !== 'cevap' || a.ad !== adlar[bolum]) continue;
+      const n = a.ters ? a.sutun : a.satir;
+      if (i >= n) { i -= n; continue; }
+      const p = a.ters ? merkez(a, 0, i) : merkez(a, i, 0), q = a.ters ? merkez(a, a.satir - 1, i) : merkez(a, i, a.sutun - 1), r = (a.rw || a.r) * 1.7;
+      return [(Math.min(p[0], q[0]) - r) / sablon.w, (Math.min(p[1], q[1]) - r) / sablon.h, (Math.abs(p[0] - q[0]) + 2 * r) / sablon.w, (Math.abs(p[1] - q[1]) + 2 * r) / sablon.h];
+    }
+    return null;
+  }
   // Şablonun bölümleri (sınavın optik form tanımı)
   function form(sablon) {
     const b = new Map(); let sik = 5;
     for (const a of sablon.alanlar) if (a.tur === 'cevap') { b.set(a.ad, (b.get(a.ad) || 0) + (a.ters ? a.sutun : a.satir)); sik = a.ters ? a.satir : a.sutun; }
     return { sik, bolumler: [...b].map(([ad, soru]) => ({ ad, soru })) };
   }
-  globalThis.Sablon = { hazirla, yukle, kabaca, hizala, kendisi, izgaraBul, merkez, oku, form, kagitKoseleri, duzIsik };
+  globalThis.Sablon = { hazirla, yukle, kabaca, hizala, kendisi, izgaraBul, satirKutusu, H, merkez, oku, form, kagitKoseleri, duzIsik };
 })();

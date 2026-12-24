@@ -32,6 +32,23 @@
     return { anahtar: 'k:' + h.slice(0, i + 1), htmlAd: ad || 'index.html' };
   })();
 
+  // Android uygulaması: kayıt uygulamanın kendi dosyasında durur (NSRMobil köprüsü). Klasör seçilmez, izin sorulmaz.
+  const MOBIL = globalThis.NSRMobil && globalThis.NSRMobil.kayitYaz ? globalThis.NSRMobil : null;
+  function mobilKlasor() {
+    const yok = () => { const e = new Error('Dosya yok'); e.name = 'NotFoundError'; return e; };
+    const dosya = {
+      kind: 'file', name: DOSYA,
+      async getFile() { return new File([MOBIL.kayitOku() || ''], DOSYA); },
+      async createWritable() { let g = ''; return { async write(x) { g = x; }, async close() { if (!MOBIL.kayitYaz(g)) throw new Error('Telefona yazılamadı'); }, async abort() { /* yazılan yok */ } }; },
+    };
+    const klasor = (yol) => ({
+      kind: 'directory', name: 'Telefon', async queryPermission() { return 'granted'; }, async requestPermission() { return 'granted'; },
+      async getDirectoryHandle(a) { return klasor(yol ? yol + '/' + a : a); },
+      async getFileHandle(a) { if (yol === KAYIT_KL && a === DOSYA) return dosya; throw yok(); },
+      async removeEntry() { /* yok */ },
+    });
+    return klasor('');
+  }
   // ---------- IndexedDB ----------
   let dbSoz = null;
   function dbAc() {
@@ -101,7 +118,7 @@
             const hedef = S.surum;
             await idbIslem(yolBilgi.anahtar, (k) => {
               if ((k ? k.surum : 0) !== hedef) throw hataYap('ESKI_SEKME', 'Başka sekme değiştirdi');
-              return { yaz: Object.assign({}, S.R, { surum: hedef + 1 }) };
+              return { yaz: Object.assign({}, S.R, { surum: hedef + 1 }, MOBIL ? { tutamac: null } : null) };
             });
             S.surum = hedef + 1;
             S.R.surum = S.surum;
@@ -296,7 +313,7 @@
   }
 
   // Klasöre yazılabilir mi? Deneme sitesinde klasör yok.
-  const KLASOR_OLUR = () => typeof globalThis.showDirectoryPicker === 'function' && !document.querySelector('meta[name="sinav-deneme"]');
+  const KLASOR_OLUR = () => !!MOBIL || typeof globalThis.showDirectoryPicker === 'function' && !document.querySelector('meta[name="sinav-deneme"]');
 
   // ---------- dış API ----------
   const Depo = {
@@ -309,6 +326,7 @@
       Depo.apiVar = KLASOR_OLUR();
       const k = await idbOku(yolBilgi.anahtar);
       if (k) { S.R = Object.assign(S.R, k); S.surum = k.surum || 0; S.R.surum = S.surum; }
+      if (MOBIL) S.R.tutamac = mobilKlasor();
       const sonuc = await karariVer();
       sonuc.apiVar = Depo.apiVar;
       sonuc.klasorAd = S.R.tutamac ? S.R.tutamac.name : '';
@@ -349,7 +367,7 @@
     },
 
     // Klasör tutamacı: yalnız izin verilmişse
-    async klasor() { return (await izinSor()) === 'granted' ? S.R.tutamac : null; },
+    async klasor() { return !MOBIL && (await izinSor()) === 'granted' ? S.R.tutamac : null; },
     // Excel'in arandığı klasörler: Dosyalar/Gelen, sonra önceki sürümlerin yerleri
     async excelKlasorleri() {
       const t = await Depo.klasor();

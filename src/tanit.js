@@ -180,5 +180,5 @@
   }
   function sil(id) { const v = N().veri(); v.sablonlar = liste().filter((s) => s.id !== id); hazir.delete(id); N().degisti(); N().ciz(); }
 
-  globalThis.Tanit = { ac, formEkrani, liste, bul, oku, ogrenciBul, sil, tuvalGri };
+  globalThis.Tanit = { yukle, ac, formEkrani, liste, bul, oku, ogrenciBul, sil, tuvalGri };
 })();

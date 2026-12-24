@@ -104,8 +104,8 @@
     const d = kayit.durum;
     let metin = '', kirmizi = false;
     if (d === 'kaydediliyor') metin = 'Kaydediliyor…';
-    else if (d === 'kaydedildi') metin = 'Klasöre kaydedildi' + (kayit.zaman ? ' ' + saatYaz(kayit.zaman) : '');
-    else if (d === 'yazilamadi') { metin = 'Klasöre kaydedilmiyor'; kirmizi = true; }
+    else if (d === 'kaydedildi') metin = (globalThis.NSRMobil ? 'Kaydedildi' : 'Klasöre kaydedildi') + (kayit.zaman ? ' ' + saatYaz(kayit.zaman) : '');
+    else if (d === 'yazilamadi') { metin = globalThis.NSRMobil ? 'Kaydedilemedi' : 'Klasöre kaydedilmiyor'; kirmizi = true; }
     else if (d === 'cakisma') { metin = 'Kayıtlar çakıştı'; kirmizi = true; }
     else if (d === 'yerel') metin = 'Bu tarayıcıda saklandı';
     e.textContent = metin;

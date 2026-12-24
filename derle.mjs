@@ -21,7 +21,7 @@ const KITAPLIK_SHA256 = {
 const kitaplikDizin = yolu('src', 'kitaplik');
 const kitaplikDosyalari = existsSync(kitaplikDizin) ? readdirSync(kitaplikDizin).filter((a) => a.endsWith('.js')).sort() : [];
 if (!kitaplikDosyalari.length) { console.error('src/kitaplik/ altında .js yok.'); process.exit(1); }
-let kitaplik = '';
+let kitaplik = '', qrKod = '';
 for (const ad of kitaplikDosyalari) {
   const bayt = readFileSync(join(kitaplikDizin, ad));
   const ozet = createHash('sha256').update(bayt).digest('hex');
@@ -29,6 +29,7 @@ for (const ad of kitaplikDosyalari) {
     console.error('Kitaplık özeti uyuşmuyor: src/kitaplik/' + ad + '\n  bulunan : ' + ozet + '\n  beklenen: ' + (KITAPLIK_SHA256[ad] || '(tanımlı değil)'));
     process.exit(1);
   }
+  if (ad === 'jsqr.min.js') { qrKod = bayt.toString('utf8'); continue; } // işçi de kullanır: ayrı etikette
   kitaplik += bayt.toString('utf8') + '\n';
 }
 
@@ -40,6 +41,8 @@ const kendi = {
   XLSX: kacis(oku('xlsx.js'), 'script'),
   OKU: kacis(oku('oku.js'), 'script'),
   MOTOR: kacis(oku('motor.js'), 'script'),
+  ISCI: kacis(oku('isci.js'), 'script'),
+  DUZELT: kacis(oku('duzelt.js'), 'script'),
   KAGIT: kacis(oku('kagit.js'), 'script'),
   PDF: kacis(oku('pdf.js'), 'script'),
   OKUYUCU: kacis(oku('okuyucu.js'), 'script'),
@@ -69,7 +72,7 @@ if (disBetikler.some((x) => x !== 'Sistem/Kayit/sinav-kayit.txt') || /<link[^>]*
 }
 const kitaplikYer = '/*{{KITAPLIK}}*/';
 if (!html.includes(kitaplikYer)) { console.error('index.html içinde yer tutucu yok: ' + kitaplikYer); process.exit(1); }
-html = html.replace(kitaplikYer, () => kacis(kitaplik, 'script'));
+html = html.replace(kitaplikYer, () => kacis(kitaplik, 'script')).replace('/*{{QRKOD}}*/', () => kacis(qrKod, 'script'));
 
 // Teslim klasörü. Var olan ogrenci-listesi.xlsx ve sinav-kayit.txt'in üzerine YAZILMAZ.
 const cikis = yolu('dist', 'NSR-Panel');

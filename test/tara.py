@@ -76,6 +76,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900); op = oku()['optik']
     k('optik cevapları, kitapçık ve yedek formdaki numara doğru', all(op.get(no) and op[no]['c'] == c and op[no]['k'] == kt for no, kt, c in cevap), {no: (op.get(no), c) for no, kt, c in cevap if not op.get(no) or op[no]['c'] != c})
 
+    # düzeltme: hoca bir cevabı değiştirir, kâğıttaki satırı görür; elle düzelen kayıt korunur
+    ilk = cevap[0]; pg.locator(T('tarama')).filter(has=pg.locator(T('sayfa-duzelt'))).last.scroll_into_view_if_needed()
+    sat = pg.locator(T('tarama')).filter(has_text=pg.evaluate("(no) => NSR.veri().ogrenciler.find((x) => x.no === no).ad", ilk[0])).filter(has=pg.locator(T('sayfa-duzelt'))).first
+    sat.locator(T('sayfa-duzelt')).click(); pg.click(T('d-sekme-0')); r = pg.locator(T('d-0-0')); k('düzeltmede kâğıttaki satır görünüyor', r.locator('.kesit').count() == 1); pg.wait_for_timeout(300); pg.screenshot(path=CIKTI / 'duzelt.png')
+    hedef = 'B' if ilk[2][0][0] != 'B' else 'C'; r.locator('button', has_text=re.compile('^' + hedef + '$')).click(); pg.click(T('pencere-tamam')); pg.wait_for_timeout(900)
+    y = oku()['optik'][ilk[0]]; k('düzeltme kaydedildi', y['c'][0][0] == hedef and y.get('elle') and y['s'] == 0, y['c'][0][:5]); ilk[2][0] = hedef + ilk[2][0][1:]
+
     # Okulizyon dosyası
     pg.evaluate("location.hash = '#/katilim/tytoturum'"); pg.click(T('okulizyon')); pg.wait_for_selector(T('oz-onizleme')); pg.screenshot(path=CIKTI / 'okulizyon.png')
     pg.fill(T('uzun-ad'), '30'); pg.press(T('uzun-ad'), 'Tab'); k('çakışan sütun uyarısı', 'üst üste' in pg.inner_text(T('oz-hata')))
@@ -110,9 +117,19 @@ with sync_playwright() as p:
     pg = ctx.new_page(); sayfa_izle(pg, konsol, ag, pen); pg.goto(url); pg.reload(); pg.wait_for_selector('html[data-hazir]')
     pg.click(T('sekme-tara')); pg.click(T('kamera-ac')); expect(pg.locator(T('tarama'))).to_have_count(1, timeout=20000); pg.wait_for_timeout(2500); pg.screenshot(path=CIKTI / 'kamera.png')
     k('kamera kâğıdı kendiliğinden çekti, aynı kâğıdı ikinci kez almadı', pg.locator(T('tarama')).count() == 1)
+    k('kaydedilen kâğıdın üstünde işaret duruyor', pg.evaluate("document.querySelector('.kamera-ustu').dataset.durum") in ('tamam', 'uyari'), pg.evaluate("document.querySelector('.kamera-ustu').dataset.durum"))
     k('sınav bu cihazda yoksa ne yapılacağını söylüyor', 'bu cihazda bu sınav yok' in pg.inner_text(T('tarama')).lower(), pg.inner_text(T('tarama')))
     k('telefonda yatay taşma yok', pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), pg.evaluate('document.documentElement.scrollWidth'))
     ctx.close(); b.close()
+    # Android uygulaması: kayıt köprüden telefona yazılır, tarayıcı belleği silinse de geri gelir, klasör sorulmaz
+with sync_playwright() as p:
+    b = tarayici_baslat(p); depo = {'m': ''}
+    def mobil():
+        c = b.new_context(viewport={'width': 412, 'height': 860}, locale='tr-TR'); c.expose_function('__oku', lambda: depo['m']); c.expose_function('__yaz', lambda m: depo.update(m=m))
+        c.add_init_script("(() => { let m = " + json.dumps(depo['m']) + "; window.NSRMobil = { surum: () => '1', kayitOku: () => m, kayitYaz: (x) => { m = x; window.__yaz(x); return true; }, kaydet: () => 'x', paylas() {}, yazdir() {} }; window.showDirectoryPicker = () => Promise.reject(new Error('uygulamada yok')); })()")
+        g = c.new_page(); sayfa_izle(g, konsol, ag, pen); g.goto(url); g.wait_for_selector('html[data-hazir]'); return c, g
+    c, g = mobil(); k('mobil: klasör sorulmuyor', g.locator(T('kapi')).count() == 0); g.click(T('sekme-ayarlar')); g.fill(T('okul-ad'), 'Telefon Okulu'); expect(g.locator(T('durum'))).to_contain_text('Kaydedildi'); g.wait_for_timeout(500); c.close()
+    c, g = mobil(); k('mobil: tarayıcı belleği silinince kayıt telefondan geldi', g.inner_text(T('okul')) == 'Telefon Okulu', depo['m'][:120]); c.close(); b.close()
 konsol = [x for x in konsol if 'dosya bozuk' not in x]
 k('konsol hatası yok', not konsol, konsol[:4]); k('alert yok, ağ yalnız yerel', not pen and not ag, (pen, ag))
 sunucu.kapat(); print('Çıktılar:', CIKTI); sys.exit(0 if raporla({'tara': S.liste}) else 1)

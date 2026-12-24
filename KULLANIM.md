@@ -44,11 +44,14 @@ Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
 2. Formları **Tara** ile okut.
 3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**.
 
+### Okuma hatasını düzeltme
+Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıttaki satırı görür, doğru şıkka dokunursun. Öğrenci numarası ve kitapçık da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.
+
 ### Yayınevinin kendi optiği
 1. **Tara** → "Ne tarıyorsun?" bölümünden sınavı seç, kamerayı aç, ilk formu göster (dolu olabilir), **Bu formu tanıt**'a bas.
 2. Panel sırayla sorar: numara nerede, isim hangi kutuda, kitapçık nerede, dersler nerede. Yuvarlakların etrafına kutu çiz. Turuncu daireler yuvarlaklara oturmuyorsa uçtaki noktaları sürükle, soru sayısını düzelt.
 3. Sonunda okuduğunu gösterir. Doğruysa forma ad verip kaydet.
-4. Sonrakileri yalnız kameraya göster, peş peşe okunur. Başka yayınevinin formu gelince onu da bir kez tanıt; panel hangisi olduğunu kendisi seçer. **paylaş** ile form tanımını başka cihaza verebilirsin.
+4. Kamera açıkken kâğıtları sırayla önünden geçir, düğmeye basma. Kaydedilenin üstünde **✓** ve öğrencinin adı çıkar, sıradakine geç. Turuncu ✓: kaydedildi ama bakılacak soru var. Başka yayınevinin formu gelince onu da bir kez tanıt; panel hangisi olduğunu kendisi seçer. **paylaş** ile form tanımını başka cihaza verebilirsin.
 
 Panel emin olamadığı kareyi yanlış okumak yerine bekletir: kâğıdı düz tut, gölge düşürme.
 

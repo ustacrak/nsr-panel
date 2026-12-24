@@ -30,10 +30,11 @@
     return o;
   };
   // k: Okuyucu.bul sonucu. → {tur, oturum, baslik, yok, belirsiz, onay}
-  function yoklamaIsle(veri, k) {
+  // okuma: işçinin (isci.js) önceden yaptığı okuma; yoksa burada okunur
+  function yoklamaIsle(veri, k, okuma) {
     const o = oturumBul(veri, k.kod), b = ((o.baski || {})[k.kod.salon] || {})[k.kod.ozet];
     if (!b) throw hata('ESKI_KAGIT', 'Bu yoklama kâğıdı eski bir yerleşimden kalma. Krokiyi yeniden yazdır.');
-    const r = globalThis.Okuyucu.yoklamaOku(k, b.salon, M.koltuklar(b.salon, b.siraBasi));
+    const r = okuma || globalThis.Okuyucu.yoklamaOku(k, b.salon, M.koltuklar(b.salon, b.siraBasi));
     const kim = new Map(b.yerler.map((y) => [y[0] + ':' + y[1], y[2]]));
     const y = (o.yoklama = o.yoklama || { salon: {}, kisi: {} });
     const say = { yok: 0, belirsiz: 0, var: 0 };
@@ -48,15 +49,24 @@
     return { tur: 'yoklama', oturum: o, baslik: b.salon.ad, yok: say.yok, belirsiz: say.belirsiz, onay: r.onay !== 'bos' };
   }
   // no verilirse (yedek formda elle seçilen öğrenci) o kullanılır
-  function optikIsle(veri, k, no) {
+  function optikIsle(veri, k, no, okuma) {
     const o = oturumBul(veri, k.kod), f = (o.formlar || {})[k.kod.form];
     if (!f) throw hata('ESKI_KAGIT', 'Bu optik formun düzeni kayıtta yok. Formu yeniden yazdır.');
-    const r = globalThis.Okuyucu.optikOku(k, f, !k.kod.no);
+    const r = okuma || globalThis.Okuyucu.optikOku(k, f, !k.kod.no);
     const n = no || k.kod.no || r.no;
     const og = (veri.ogrenciler || []).find((x) => x.no === n);
     if (!og) throw Object.assign(hata('OGRENCI_YOK', n ? n + ' numaralı öğrenci listede yok.' : 'Formda öğrenci numarası okunamadı.'), { okunan: n });
-    (o.optik = o.optik || {})[n] = { sinavId: f.sinavId, k: r.kitapcik, c: r.cevaplar, s: r.supheli.length, z: simdi() };
+    (o.optik = o.optik || {})[n] = { sinavId: f.sinavId, k: r.kitapcik, c: r.cevaplar, s: r.supheli.length, q: r.supheli.map((x) => [x.bolum, x.no - 1]), z: simdi() };
     return { tur: 'optik', oturum: o, baslik: og.ad + ' · ' + og.sube, supheli: r.supheli.length, no: n, bos: r.cevaplar.join('').split(' ').length - 1 };
+  }
+
+  // İşçiye verilecek okuma işi: bu kâğıtta neye bakılacak (kâğıt bu kayıtta yoksa null)
+  function okumaIsi(veri, kod) {
+    const o = (veri.oturumlar || []).find((x) => x.id === kod.oturum);
+    if (!o) return null;
+    if (kod.tur === 'yoklama') { const b = ((o.baski || {})[kod.salon] || {})[kod.ozet]; return b ? { tur: 'yoklama', salon: b.salon, koltuklar: M.koltuklar(b.salon, b.siraBasi) } : null; }
+    const f = (o.formlar || {})[kod.form];
+    return f ? { tur: 'optik', form: f, yedek: !kod.no } : null;
   }
 
   // ---------- kim girdi kim girmedi ----------
@@ -133,5 +143,5 @@
   const O1254 = { 'Ğ': 0xD0, 'İ': 0xDD, 'Ş': 0xDE, 'ğ': 0xF0, 'ı': 0xFD, 'ş': 0xFE };
   const win1254 = (s) => Uint8Array.from(s, (c) => O1254[c] || (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63));
 
-  globalThis.Katilim = { baskiKaydet, formKaydet, yoklamaIsle, optikIsle, liste, ozet, elleYaz, ALANLAR, VARSAYILAN, duzenTablosu, cakisan, txtYaz, txtOku, win1254 };
+  globalThis.Katilim = { okumaIsi, baskiKaydet, formKaydet, yoklamaIsle, optikIsle, liste, ozet, elleYaz, ALANLAR, VARSAYILAN, duzenTablosu, cakisan, txtYaz, txtOku, win1254 };
 })();
