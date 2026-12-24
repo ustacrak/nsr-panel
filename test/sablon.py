@@ -34,6 +34,7 @@ if EK:
 
 kotu = 0
 for ad, (im, alan) in formlar.items():
+  for oto in ([0, 1] if ad.startswith('Türk') else [0]):
     th = ham(im, 'temiz'); temiz = node([{'ref': th, 'alanlar': alan}])[0]
     tan = [(a and [a['satir'], a['sutun']]) for a in temiz['alanlar']]
     if tan != [a['bek'] for a in alan]: print(ad, '· ızgara yanlış (temiz):', tan, [a['bek'] for a in alan]); kotu += 1; continue
@@ -68,9 +69,10 @@ for ad, (im, alan) in formlar.items():
         if i == 1 and os.environ.get('ORNEK'): cv2.imwrite(os.environ['ORNEK'] + f'/form-{len(ad)}.jpg', f)
         fot.append(ham(f, f'f{i}')); dogru.append((s, D1))
     foto_ref = bozul(ilk[0], SIDDET['kolay'], rg, PX)  # tanıtılan form boş değil, doldurulmuş ilk form
-    r = node([{'ref': ham(foto_ref, 'ref'), 'alanlar': [{**a, 'bek_': a['bek']} for a in alan], 'fotolar': fot, 'kendi': 1, 'dogru': {'ref': th, 'alanlar': temiz['alanlar']}}])[0]
-    if r.get('hata') or [[a['satir'], a['sutun']] for a in r['alanlar']] != [a['bek'] for a in alan]: print(ad, '· ızgara yanlış (fotoğraf):', [(a and [a['satir'], a['sutun']]) for a in r['alanlar']]); kotu += 1; continue
+    r = node([{'ref': ham(foto_ref, 'ref'), 'alanlar': [{**a, 'bek_': a['bek']} for a in alan], 'fotolar': fot, 'kendi': 1, 'oto': oto, 'dogru': {'ref': th, 'alanlar': temiz['alanlar']}}])[0]
+    if r.get('hata') or [a and [a['satir'], a['sutun']] for a in r['alanlar']] != [a['bek'] for a in alan]: print(ad, '· ızgara yanlış (fotoğraf):', [(a and [a['satir'], a['sutun']]) for a in r['alanlar']]); kotu += 1; continue
     if ''.join(r['kendi']['cevaplar']) != ''.join(ilk[1]['c'].values()) or r['kendi']['no'] != ilk[1]['no']: print('  ', ad, 'tanıtılan formun kendisi yanlış okundu', sum(x != y for x, y in zip(''.join(r['kendi']['cevaplar']), ''.join(ilk[1]['c'].values()))), r['kendi']['no'], ilk[1]['no'])
+    if oto and [a['ilk'] for a in r['alanlar'] if a['tur'] == 'no'] != [a.get('ilk', 0) for a in alan if a['tur'] == 'no']: print('ilk rakam yanlış'); kotu += 1
     e = [(a['ad'], a['elle']) for a in r['alanlar'] if a.get('elle')]
     if e: print('  ', ad, 'dolu fotoğrafta sayısı elle düzeltilen:', e)
     T = {}
@@ -81,5 +83,5 @@ for ad, (im, alan) in formlar.items():
         if f: print('  ', ad, s, 'yanlış', f[:6], 'güven %.3f' % o['guven'])
         if (d['no'] and o['no'] != d['no']) or o['kitapcik'] != d['k'] or o['ad'] != d['ad']: t[3] += 1; print('  ', ad, s, 'kimlik', d['no'], o['no'], d['k'], o['kitapcik'], '|', d['ad'], '|', o['ad'])
     for s, t in T.items():
-        print(f"{ad} · {s}: okunan {t[1]}/{t[0]} · cevap {t[2]} · yanlış {t[3]} · bakılacak {t[4]} · {t[5] / t[0]:.0f} ms"); kotu += s != 'zor' and (t[1] < t[0] or t[3] > t[2] * .003)
+        print(f"{ad}{' · bölümleri kendi buldu' if oto else ''} · {s}: okunan {t[1]}/{t[0]} · cevap {t[2]} · yanlış {t[3]} · bakılacak {t[4]} · {t[5] / t[0]:.0f} ms"); kotu += s != 'zor' and (t[1] < t[0] or t[3] > t[2] * .003)
 subprocess.run(['rm', '-rf', D]); sys.exit(1 if kotu else 0)

@@ -409,12 +409,17 @@ select.dar { width: auto; }
 /* ---- yayınevi formunu tanıtma ---- */
 .tanit-ust { position: sticky; top: 0; z-index: 5; background: var(--zemin); padding: 4px 0 10px; }
 .tanit-ust h1 { margin-bottom: 2px; }
-.tanit-ust .eylemler + .eylemler { margin-top: 8px; }
+.tanit-ust .eylemler + .eylemler, .tur-liste + .eylemler { margin-top: 8px; }
 .tanit-ust input[type=text] { width: 230px; }
 .say-alan { display: inline-flex; align-items: center; gap: 6px; }
 .say-alan input { width: 74px; }
 .form-kay { overflow: auto; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; }
-.form-kay canvas { display: block; width: 100%; max-width: 900px; margin: 0 auto; touch-action: pinch-zoom; cursor: crosshair; }
+.form-kay canvas { display: block; width: 100%; max-width: 900px; margin: 0 auto; cursor: pointer; }
+.form-kay canvas[data-kip=ciz], .form-kay canvas[data-kip=ayar] { touch-action: pinch-zoom; cursor: crosshair; }
+.form-kay.incele canvas { opacity: .55; max-height: 70vh; object-fit: contain; }
+.tur-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tur-sec { min-height: 44px; padding: 8px 14px; border: 1px solid var(--kenar); border-radius: 6px; background: var(--yuzey); color: var(--yazi); font: inherit; font-weight: 600; cursor: pointer; }
+.tur-sec.secili { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
 .form-kay.buyuk { max-height: 70vh; }
 .form-kay.buyuk canvas { width: 1500px; max-width: none; }
 .cevap-yazi { font-family: ui-monospace, Consolas, monospace; letter-spacing: .08em; word-break: break-all; }

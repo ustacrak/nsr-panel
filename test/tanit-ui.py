@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Yayınevi formu uçtan uca: dolu bir formu sihirbazla tanıt → sonrakiler dosyadan ve kameradan kendiliğinden okunsun.
+"""Yayınevi formu uçtan uca: dolu bir formu tanıt (bölümleri panel bulur) → sonrakiler dosyadan ve kameradan kendiliğinden okunsun.
   python test/tanit-ui.py [çıktı]     (playwright, ffmpeg; CV_PYTHON: opencv'li python)
 """
 import json, os, subprocess, sys, tempfile
@@ -22,23 +22,25 @@ def ac(b, **ek):
     pg = ctx.new_page(); sayfa_izle(pg, konsol, ag, pen); pg.goto(url); pg.reload(); pg.wait_for_selector('html[data-hazir]'); return pg
 
 
-def tanit(pg):  # kutuları çizerek
-    sira = {a['ad']: a for a in alan}
-    for ad in ('no', 'ad', 'k', 'Türkçe', 'Sosyal', 'Matematik', 'Fen'):
-        a = sira[ad]; pg.wait_for_function("document.querySelector('#form-tuval') && document.querySelector('#form-tuval').width > 400"); pg.locator(T('form-tuval')).scroll_into_view_if_needed(); pg.wait_for_timeout(60)
-        r = pg.evaluate("() => { const b = document.querySelector('#form-tuval').getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }"); x, y, w, h = a['k']
-        ux, uy = r[0] + x * r[2], r[1] + y * r[3]
-        # pencerenin dışında kalan uçlar için olayları doğrudan ver (gerçekte kullanıcı kaydırır)
-        pg.evaluate("""([a, b, c, d]) => { const g = document.querySelector('#form-tuval'), o = (t, x, y) => g.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, pointerId: 1 })); o('pointerdown', a, b); o('pointermove', (a + c) / 2, (b + d) / 2); o('pointermove', c, d); o('pointerup', c, d); }""", [ux, uy, ux + w * r[2], uy + h * r[3]])
-        pg.wait_for_selector(T('tanit-kabul')); bek = a['bek']; say = lambda: [int(pg.input_value(T('say-satir'))), int(pg.input_value(T('say-sutun')))]
-        if say() != bek:
-            for z, t in enumerate(('say-satir', 'say-sutun')):
-                if say()[z] != bek[z]: pg.fill(T(t), str(bek[z])); pg.press(T(t), 'Tab'); pg.wait_for_timeout(150)
-            print('   sayı elle düzeltildi:', ad)
-        if ad == 'no': pg.select_option(T('ilk-rakam'), '1')
-        if a['tur'] == 'cevap': pg.fill(T('ders-adi'), ad)
+def dokun(pg, ad):  # bölümün ortasına dokun
+    a = next(x for x in alan if x['ad'] == ad); x, y, w, h = a['k']; g = pg.locator(T('form-tuval')); g.scroll_into_view_if_needed(); b = g.bounding_box()
+    pg.evaluate("([x, y]) => document.querySelector('#form-tuval').dispatchEvent(new MouseEvent('click', { clientX: x, clientY: y, bubbles: true }))", [b['x'] + (x + w / 2) * b['width'], b['y'] + (y + h / 2) * b['height']]); pg.wait_for_selector(T('bolum-tamam'))
+
+
+secili = lambda pg: pg.locator('.tur-sec.secili').inner_text()
+
+
+def tanit(pg):  # bölümler kendiliğinden bulunur; yalnız ders adları seçilir
+    pg.wait_for_selector(T('form-tuval'), timeout=60000); pg.wait_for_timeout(300); pg.screenshot(path=C / 'bolumler.png')
+    k('bölümler kendiliğinden bulundu', 'Bölümleri buldum' in pg.inner_text(T('tanit-soru')))
+    for ad, tur in (('no', 'Numara'), ('ad', 'İsim'), ('k', 'Kitapçık'), ('Türkçe', 'Ders'), ('Fen', 'Ders')): dokun(pg, ad); k(ad + ' doğru önerildi', secili(pg) == tur, secili(pg)); pg.click(T('bolum-tamam'))
+    dokun(pg, 'no'); pg.click(T('tur-yok')); pg.wait_for_timeout(100); k('"Kullanma" seçilebiliyor', secili(pg) == 'Kullanma'); pg.click(T('tur-no')); pg.click(T('bolum-tamam'))
+    for ad in ('Türkçe', 'Sosyal', 'Matematik', 'Fen'):
+        dokun(pg, ad); pg.select_option(T('ders-sec'), '*'); pg.fill(T('ders-adi'), ad)
         if ad == 'Sosyal': pg.screenshot(path=C / 'tanit.png')
-        pg.click(T('tanit-kabul'))
+        k(ad + ' 40 soru 5 şık', pg.inner_text(T('bolum-sayi')) == '40 soru, 5 şık', pg.inner_text(T('bolum-sayi'))); pg.click(T('bolum-tamam'))
+    # elle ekleme ve sayı düzeltme yedekte duruyor
+    dokun(pg, 'Fen'); pg.click(T('bolum-ayar')); pg.fill(T('say-satir'), '39'); pg.press(T('say-satir'), 'Tab'); pg.wait_for_timeout(100); pg.fill(T('say-satir'), '40'); pg.press(T('say-satir'), 'Tab'); pg.wait_for_timeout(100); pg.screenshot(path=C / 'ayar.png'); pg.click(T('ayar-tamam')); pg.click(T('bolum-tamam'))
     pg.click(T('tanit-bitti')); pg.wait_for_selector(T('tanit-sonuc'))
 
 
@@ -49,14 +51,14 @@ with sync_playwright() as p:
     pg.click(T('sekme-ayarlar')); pg.set_input_files(T('yedek-dosya'), str(C / 'okul.json')); pg.click(T('pencere-tamam'))
     pg.click(T('sekme-tara')); pg.select_option(T('tara-hedef'), 'tytoturum|stt'); pg.set_input_files(T('tarama-dosya'), str(C / 'f0.jpg'))
     pg.wait_for_selector(T('sayfa-tanit')); k('tanınmayan form "tanıt" düğmesiyle geldi', 'henüz tanıtılmadı' in pg.inner_text(T('tarama'))); pg.click(T('sayfa-tanit'))
-    k('ilk soru numara', 'numarası nerede' in pg.inner_text(T('tanit-soru'))); tanit(pg)
+    tanit(pg)
     s = pg.inner_text(T('tanit-sonuc')); k('son adımda okuduğunu gösteriyor (numara, isim)', og[0]['no'] in s and og[0]['ad'].replace('i', 'İ').upper() in s, s[:200]); pg.screenshot(path=C / 'tanit-son.png')
     pg.fill(T('form-adi'), 'Deneme Yayınları TYT'); pg.click(T('tanit-kaydet')); pg.wait_for_selector(T('tarama')); pg.wait_for_timeout(1500)
     k('tanıtılan ilk form da öğrenciye yazıldı', dogru_mu(oku(pg), 0), oku(pg))
     pg.set_input_files(T('tarama-dosya'), [str(C / f'f{i}.jpg') for i in (1, 2, 3)]); expect(pg.locator(T('tarama'))).to_have_count(4, timeout=40000); op = oku(pg); pg.screenshot(path=C / 'liste.png', full_page=True)
     k('sonraki formlar doğru okundu (biri ters fotoğraf)', dogru_mu(op, 1) and dogru_mu(op, 2), [x for x in (1, 2) if not dogru_mu(op, x)])
     k('numarası yanlış kodlanan öğrenci isimden bulundu', dogru_mu(op, 3) and 'isimden bulundu' in pg.inner_text(T('tara')) if tekil else 'Kimin' in pg.inner_text(T('tara')), pg.inner_text(T('tara'))[:500])
-    k('Okulizyon formunun bölümleri bu formdan geldi', pg.evaluate("NSR.veri().oturumlar[0].sinavlar[0].form.bolumler.map((b) => b.ad + b.soru).join()") == 'Türkçe40,Sosyal25,Matematik40,Fen20')
+    k('Okulizyon formunun bölümleri bu formdan geldi', pg.evaluate("NSR.veri().oturumlar[0].sinavlar[0].form.bolumler.map((b) => b.ad + b.soru).join()") == 'Türkçe40,Sosyal40,Matematik40,Fen40')
     veri = pg.evaluate('JSON.stringify(NSR.veri())'); (C / 'okul2.json').write_text(veri); k('form tanımı küçük (< 400 KB)', len(json.dumps(json.loads(veri)['sablonlar'])) < 400_000, len(json.dumps(json.loads(veri)['sablonlar'])))
     b.close()
     # kamera: art arda üç form, her biri 4 sn

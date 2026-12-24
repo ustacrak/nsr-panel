@@ -1,7 +1,7 @@
 /* Okuma işçisi: kamera karelerini ayrı iş parçacığında okur, görüntü donmaz. Kaynağı sayfadaki "kod-okuma" ve "kod-qr" betikleridir.
    İşçi açılamazsa (IsciKur) aynı kod ana iş parçacığında çalışır.
-   gelen: {tur: 'form', sablon, ref} | {tur: 'formlar', idler} | {tur: 'kare', resim, hedef, once} | {tur: 'oku', is}
-   giden: {tip: 'qr', kod, kose} | {tip: 'form', id, o, im, kose} | {tip: 'okuma', okuma, duz} | {tip: 'hata', kod, ileti} */
+   gelen: {tur: 'form', sablon, ref} | {tur: 'formlar', idler} | {tur: 'kare', resim, hedef, once} | {tur: 'oku', is} | {tur: 'incele', resim (gri)}
+   giden: {tip: 'qr', kod, kose} | {tip: 'form', id, o, im, kose} | {tip: 'okuma', okuma, duz} | {tip: 'bolge', im, bolumler: [alan], r} | {tip: 'hata', kod, ileti} */
 (function () {
   'use strict';
   const O = globalThis.Okuyucu, S = globalThis.Sablon, K = globalThis.Kagit;
@@ -10,7 +10,11 @@
     const F = new Map(); let son = null;
     return (m) => {
       try {
-        if (m.tur === 'form') F.set(m.sablon.id, S.yukle(m.sablon, m.ref));
+        if (m.tur === 'incele') {
+          const B = globalThis.Bolge, x = B.incele(S.hazirla(m.resim)), l = x.bolumler.map(B.alan);
+          l.forEach((a) => { if (a.satir === 10) a.ilk = B.ilkRakam(x.im, a); });
+          gonder({ tip: 'bolge', im: x.im, bolumler: l, r: x.r, duz: !!x.donusum });
+        } else if (m.tur === 'form') F.set(m.sablon.id, S.yukle(m.sablon, m.ref));
         else if (m.tur === 'formlar') { for (const id of [...F.keys()]) if (!m.idler.includes(id)) F.delete(id); } else if (m.tur === 'kare') {
           const r = O.griYap(m.resim);
           son = null;

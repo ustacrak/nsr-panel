@@ -79,6 +79,35 @@
   }
 
   // ---------- kâğıdın dört köşesi ----------
+  // Kâğıdın dört kenarına doğru oturtur: köşeye değen parlak cisim, kıvrık uç, el yanıltmaz → 4 köşe ya da null
+  function kenarlar(b, w, h, n) {
+    const rnd = rastgele();
+    const dogru = (p) => { // y = a + e·x; en çok noktanın uyduğu
+      const l = []; p.forEach((v, i) => { if (v >= 0) l.push([i, v]); });
+      if (l.length < 20) return null;
+      let en = null;
+      for (let t = 0; t < 250; t++) {
+        const q = l[Math.floor(rnd() * l.length)], z = l[Math.floor(rnd() * l.length)];
+        if (Math.abs(q[0] - z[0]) < p.length * 0.12) continue;
+        const e = (z[1] - q[1]) / (z[0] - q[0]), a = q[1] - e * q[0];
+        if (Math.abs(e) > 0.6) continue;
+        let s = 0; for (const [i, v] of l) if (Math.abs(a + e * i - v) < 1.6) s++;
+        if (!en || s > en.s) en = { s, a, e };
+      }
+      if (!en || en.s < l.length * 0.45) return null;
+      let N = 0, X = 0, Y = 0, XX = 0, XY = 0;
+      for (const [i, v] of l) if (Math.abs(en.a + en.e * i - v) < 2) { N++; X += i; Y += v; XX += i * i; XY += i * v; }
+      const e = (N * XY - X * Y) / (N * XX - X * X || 1);
+      return { a: (Y - e * X) / N, e };
+    };
+    const S = dogru(b.sol), G = dogru(b.sag), U = dogru(b.ust), A = dogru(b.alt);
+    if (!S || !G || !U || !A) return null;
+    const kes = (d, y, dx, dy) => { const X = (d.a + dx + d.e * (y.a + dy)) / (1 - d.e * y.e); return [X, y.a + dy + y.e * X]; }; // d: x = a + e·y, y: y = a + e·x
+    const k = [kes(S, U, 0, 0), kes(G, U, 1, 0), kes(G, A, 1, 1), kes(S, A, 0, 1)], alan = Math.abs(k.reduce((t, a, i) => { const c = k[(i + 1) % 4]; return t + a[0] * c[1] - c[0] * a[1]; }, 0)) / 2;
+    const pay = Math.max(w, h) * 0.04;
+    if (alan < w * h * 0.2 || n < alan * 0.6 || n > alan * 1.25 || k.some(([x, y]) => x < -pay || y < -pay || x > w + pay || y > h + pay)) return null;
+    return k;
+  }
   // En büyük aydınlık bölgenin köşeleri [sol üst, sağ üst, sağ alt, sol alt]; bulunamazsa null (kâğıt kareyi dolduruyor ya da zemin beyaz)
   function kagitKoseleri(r) {
     const k = kucult(r, Math.max(1, Math.max(r.w, r.h) / 400)), o = r.w / k.w, N = k.w * k.h;
@@ -91,17 +120,21 @@
     let enB = null;
     for (let i = 0; i < N; i++) {
       if (isa[i] || k.g[i] <= esik) continue;
+      const b = { sol: new Int16Array(k.h).fill(-1), sag: new Int16Array(k.h).fill(-1), ust: new Int16Array(k.w).fill(-1), alt: new Int16Array(k.w).fill(-1) };
       let u = 0, n = 0; const uc = [[Infinity], [-Infinity], [-Infinity], [Infinity]];
       yig[u++] = i; isa[i] = 1;
       while (u) {
         const j = yig[--u], x = j % k.w, y = (j - x) / k.w; n++;
+        if (b.sol[y] < 0 || x < b.sol[y]) b.sol[y] = x; if (x > b.sag[y]) b.sag[y] = x; if (b.ust[x] < 0 || y < b.ust[x]) b.ust[x] = y; if (y > b.alt[x]) b.alt[x] = y;
         if (x + y < uc[0][0]) uc[0] = [x + y, x, y]; if (x - y > uc[1][0]) uc[1] = [x - y, x, y];
         if (x + y > uc[2][0]) uc[2] = [x + y, x, y]; if (x - y < uc[3][0]) uc[3] = [x - y, x, y];
         for (const [a, d] of [[x > 0, -1], [x < k.w - 1, 1], [y > 0, -k.w], [y < k.h - 1, k.w]]) if (a && !isa[j + d] && k.g[j + d] > esik) { isa[j + d] = 1; yig[u++] = j + d; }
       }
-      if (!enB || n > enB.n) enB = { n, uc };
+      if (!enB || n > enB.n) enB = { n, uc, b };
     }
     if (!enB) return null;
+    const dort = kenarlar(enB.b, k.w, k.h, enB.n);
+    if (dort) return dort.map(([x, y]) => [x * o, y * o]);
     const p = enB.uc.map((q) => [q[1], q[2]]), alan = Math.abs(p.reduce((t, a, i) => { const b = p[(i + 1) % 4]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
     // dörtgeni iyi dolduran ve karenin en az %20'si olan bölge
     if (alan < N * 0.2 || enB.n < alan * 0.6) return null;
@@ -303,17 +336,46 @@
       return Math.hypot(e[2] - o(2), e[3] - o(3)) < tol;
     });
   }
-  const GUVEN = 0.032; // doğru oturan formlarda 0,08'in üstünde çıkar
+  const GUVEN = 0.045; // uçları görülemeyen blokta; uçlar görülürse 1
   const inceBellek = new WeakMap();
   function inceRef(ref) {
     let k = inceBellek.get(ref);
     if (!k) { k = { b6: kucult(ref, 6), b3: kucult(ref, 3), parca: parcalar(ref, 56, 11, 15) }; inceBellek.set(ref, k); }
     return k;
   }
+  // Yuvarlak ölçer: (x, y) merkezli r yarıçaplı halka ya da dolu daire ne kadar belirgin (0 yok; 5'ten sonrası yuvarlak)
+  function halka(im) {
+    const { w, h, g } = im, m = new Uint8Array(w * h), N = 20;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; m[i] = Math.min(110, 255 - (g[i] * 4 + (g[i - 1] + g[i + 1] + g[i - w] + g[i + w]) * 2 + g[i - w - 1] + g[i - w + 1] + g[i + w - 1] + g[i + w + 1]) / 16); }
+    return (r) => {
+      const cev = (q) => Array.from({ length: N }, (_, k) => Math.round(Math.sin(2 * Math.PI * k / N) * q) * w + Math.round(Math.cos(2 * Math.PI * k / N) * q)), ic = cev(r), dis = cev(r * 1.42 + 0.5), pay = Math.ceil(r * 1.5) + 1;
+      // her yönde halka, dışından koyu mu: kaç yön uyuyor ve ortalama fark
+      const puan = (i) => { let u = 0, t = 0; for (let k = 0; k < N; k++) { const f = m[i + ic[k]] - m[i + dis[k]]; if (f > 5) u++; t += Math.min(40, f); } return u < N * 0.7 ? 0 : (u / N) * t / N; };
+      const yer = (x, y) => { x = Math.round(x); y = Math.round(y); return x < pay || y < pay || x >= w - pay || y >= h - pay ? 0 : puan(y * w + x); };
+      return { puan, yer, pay };
+    };
+  }
+  // Bloğun bir ucunun fotoğraftaki yeri: uçtaki satırlar yuvarlak dolu, dışı (satır ve sütun olarak) boş olmalı.
+  // Böylece bir sıra ya da bir sütun kayma ayırt edilir. → {ox, oy, pay: en yakın kayık yerleşime üstünlük (satır cinsinden)}
+  function ucBul(uc, n, m, son, hr, hi, taban, uzak, d) { // d: satırlar yan yana diziliyse 1
+    const l = [], N1 = Math.max(1, m - 1);
+    for (let i = -2; i < 4; i++) for (let j = -1; j <= m; j++) {
+      const z = son ? n - 1 - i : i, t = z / (n - 1), u = j / N1, a = uc(0, 0), b = uc(0, m - 1), c = uc(n - 1, 0), e = uc(n - 1, m - 1), K = (k) => (a[k] * (1 - u) + b[k] * u) * (1 - t) + (c[k] * (1 - u) + e[k] * u) * t, x = K(0), y = K(1);
+      let g = 1; if (i < 0 || j < 0 || j === m) { g = 0; for (let p = -2; p <= 2; p += 2) for (let q = -2; q <= 2; q += 2) g = Math.max(g, hr.yer(x + p, y + q)); g = g > 3 ? 0 : -1; }
+      if (g) l.push([x + taban[0], y + taban[1], g]);
+    }
+    const puan = (ox, oy) => { let t = 0; for (const [x, y, k] of l) t += k * Math.min(8, hi.yer(x + ox, y + oy)); return t / 8 / m; };
+    const s = []; let en = [0, 0, -1e9];
+    const ux = d ? uzak * 1.8 : uzak, uy = d ? uzak : uzak * 1.8;
+    for (let oy = -uy; oy <= uy; oy += 2) for (let ox = -ux; ox <= ux; ox += 2) { const p = puan(ox, oy) - 0.004 * Math.hypot(ox, oy); s.push([ox, oy, p]); if (p > en[2]) en = s[s.length - 1]; }
+    const [ex, ey] = en; let oteki = -1e9; for (const q of s) if (Math.hypot(q[0] - ex, q[1] - ey) > uzak * 0.5 && q[2] > oteki) oteki = q[2];
+    let X = 0, Y = 0, W = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = Math.max(0, puan(ex + a, ey + b) - en[2] * 0.6) ** 2; W += g; X += g * (ex + a); Y += g * (ey + b); }
+    return { ox: W ? X / W : ex, oy: W ? Y / W : ey, pay: en[2] < 3.25 ? 0 : en[2] - oteki };
+  }
   // Bir bloğun satırlarını (soru, rakam, harf) sırayla izler: her satır komşusundan en çok 1–2 piksel farklı kayar.
   // Basılı soru numarası ve bloğun iki ucu ayırt edicidir; bütün sıra birden kaymış olamaz. → [[dx, dy]] (satır başına)
   // kesin: kay, kesin oturan bloklardan geliyor; ondan ayrılmanın bedeli artar
-  function siraIzle(a, ref, im, kay, kesin) {
+  function siraIzle(a, ref, im, kay, kesin, olc, rr) {
     const yatay = a.tur === 'cevap' ? !a.ters : a.tur === 'kitapcik' ? a.satir >= a.sutun : !a.ters; // satırlar alt alta mı
     const n = yatay ? a.satir : a.sutun, m = yatay ? a.sutun : a.satir;
     if (n < 5) return null;
@@ -324,9 +386,17 @@
     const yari = adim * 0.52, uzak = Math.round(adim * 1.25), DX = [-4, -2, 0, 2, 4], nE = 2 * uzak + 1, nS = nE * DX.length;
     const al = (r2, x, y) => { const X = Math.round(x), Y = Math.round(y); return X < 0 || Y < 0 || X >= r2.w || Y >= r2.h ? 255 : r2.g[Y * r2.w + X]; };
     const su = Math.max(2, (d1 - d0) / 110), sv = Math.max(1.5, yari / 6);
-    const maliyet = [], taban = [];
+    const maliyet = [], taban = [], orta = (d0 + d1) / 2, kb = Array.from({ length: n }, (_, i) => { const c = uc(i, 0)[e]; return kay(d ? c : orta, d ? orta : c).slice(); });
+    // iki ucun yeri yuvarlaklardan kesin görülüyorsa yol oraya çivilenir
+    let civi = false;
+    if (olc && rr) {
+      const hr = olc.ref(rr), hi = olc.im(rr), u0 = ucBul(uc, n, m, false, hr, hi, kb[0], uzak, d), u1 = ucBul(uc, n, m, true, hr, hi, kb[n - 1], uzak, d);
+      if (globalThis.AYIKLA) globalThis.AYIKLA(a, kb, u0, u1);
+      civi = Math.min(u0.pay, u1.pay) * m > 2.4 && Math.hypot(kb[0][0] + u0.ox - kb[n - 1][0] - u1.ox, kb[0][1] + u0.oy - kb[n - 1][1] - u1.oy) < adim * 1.5;
+      if (civi) kb.forEach((k, i) => { const t = i / (n - 1); k[0] += u0.ox * (1 - t) + u1.ox * t; k[1] += u0.oy * (1 - t) + u1.oy * t; });
+    }
     for (let i = 0; i < n; i++) {
-      const c = uc(i, 0)[e], q = [], orta = (d0 + d1) / 2, k = kay(d ? c : orta, d ? orta : c); let t = 0, tt = 0;
+      const c = uc(i, 0)[e], q = [], k = kb[i]; let t = 0, tt = 0;
       taban.push([Math.round(k[d]), Math.round(k[e])]);
       for (let u = d0; u <= d1; u += su) for (let v = -yari; v <= yari; v += sv) { const b = d ? al(ref, c + v, u) : al(ref, u, c + v); q.push(u, v, b); t += b; tt += b * b; }
       const N = q.length / 3, sd = Math.sqrt(Math.max(1, tt - t * t / N)), s = new Float32Array(nS);
@@ -335,6 +405,7 @@
         for (let z = 0; z < q.length; z += 3) { const u = q[z] + ox, v = c + q[z + 1] + oy, b = d ? al(im, v, u) : al(im, u, v); w += b; ww += b * b; wt += b * q[z + 2]; }
         s[g * nE + f] = (wt - t * w / N) / (sd * Math.sqrt(Math.max(1, ww - w * w / N))) - (kesin ? 0.12 : 0.05) * ((f - uzak) / adim) ** 2; // genel hizalamadan uzaklaşmanın küçük bedeli
       }
+      if (civi && (i === 0 || i === n - 1)) for (let g = 0; g < DX.length; g++) for (let f = 0; f < nE; f++) if (Math.abs(f - uzak) > 2 || Math.abs(DX[g]) > 2) s[g * nE + f] -= 1e3;
       maliyet.push(s);
     }
     // en iyi yol (Viterbi); durum mutlak kaymadır, satırlar arası fark cezalı
@@ -355,7 +426,7 @@
     let s = on.indexOf(Math.max(...on)); const yol = [], enSon = on[s], fs = s % nE;
     // bir sıra kayık yerleşim de neredeyse bu kadar iyiyse sonuç güvenilmez
     let oteki = -1e9; on.forEach((v, z) => { if (Math.abs(z % nE - fs) > adim * 0.6 && v > oteki) oteki = v; });
-    const guven = (enSon - oteki) / n;
+    const guven = civi ? 1 : (enSon - oteki) / n;
     for (let i = n - 1; i >= 0; i--) { yol.push([taban[i][0] + DX[Math.floor(s / nE)], taban[i][1] + s % nE - uzak]); if (i) s = iz[i - 1][s]; }
     yol.reverse();
     const duz = yol.map((_, i) => { let x = 0, y = 0, w = 0; for (let k = -2; k <= 2; k++) if (yol[i + k]) { const g = 3 - Math.abs(k); x += yol[i + k][0] * g; y += yol[i + k][1] * g; w += g; } return [x / w, y / w]; });
@@ -391,13 +462,15 @@
     kucuk = ayikla(kucuk, 260, 5);
     if (kucuk.length < parca.length * 0.35) throw hata('FORM_YOK', 'Form tam oturmadı. Kâğıdı düz tutup yeniden dene.');
     const kay = egri(kucuk.concat(orta.map((e) => [e[0], e[1], e[2], e[3], e[4] * 0.5])), ref.w, ref.h, 3, Math.max(4, (aralik || 26) * 0.3));
-    const sira = F.sablon.alanlar.map((a) => siraIzle(a, ref, im, kay));
+    const bellek = (f) => { const c = new Map(); return (r) => { const k = Math.round(r * 2) / 2; if (!c.has(k)) c.set(k, f(k)); return c.get(k); }; };
+    const olc = { ref: F.halka || (F.halka = bellek(halka(ref))), im: bellek(halka(ham)) };
+    const sira = F.sablon.alanlar.map((a, i) => siraIzle(a, ref, im, kay, false, olc, F.halkaR[i]));
     // Kararsız blok: kesin oturan bloklardan geçen eğriyle bir kez daha bakılır. Yine kararsızsa reddedilir, tahmin edilmez.
     const kesin = sira.map((s, i) => [s, i]).filter(([s]) => s && s.guven >= 0.055);
     if (kesin.length >= 2 && kesin.length < sira.filter(Boolean).length) {
       const dugum = kesin.flatMap(([s, i]) => { const a = F.sablon.alanlar[i]; return s.kay.map((k, z) => [...(s.yatay ? merkez(a, z, (a.sutun - 1) / 2) : merkez(a, (a.satir - 1) / 2, z)), k[0], k[1], 1]); });
       const kay2 = egri(dugum.concat(kucuk.map((e) => [e[0], e[1], e[2], e[3], 0.15])), ref.w, ref.h, 3, Math.max(4, (aralik || 26) * 0.3));
-      sira.forEach((s, i) => { if (s && s.guven < 0.055) { const y = siraIzle(F.sablon.alanlar[i], ref, im, kay2, true); if (y.guven > s.guven) sira[i] = y; } });
+      sira.forEach((s, i) => { if (s && s.guven < 0.055) { const y = siraIzle(F.sablon.alanlar[i], ref, im, kay2, true, olc, F.halkaR[i]); if (y.guven > s.guven) sira[i] = y; } });
     }
     // isim yardımcı bilgidir: belirsizse yalnız o okunmaz (oku)
     if (sira.some((s, i) => s && s.guven < GUVEN && F.sablon.alanlar[i].tur !== 'ad')) throw Object.assign(hata('KAYIK', 'Form tam oturmadı. Kâğıdı düz tut, gölge düşürme.'), { guven: sira.map((s) => s && s.guven) });
@@ -476,7 +549,8 @@
     return en;
   }
   const aralik = (sablon) => Math.min(...sablon.alanlar.flatMap((a) => [a.sutun > 1 ? Math.abs(a.x1 - a.x0) / (a.sutun - 1) : 99, a.satir > 1 ? Math.abs(a.y1 - a.y0) / (a.satir - 1) : 99]));
-  const merkez = (a, i, j) => [a.sutun > 1 ? a.x0 + (a.x1 - a.x0) * j / (a.sutun - 1) : a.x0, a.satir > 1 ? a.y0 + (a.y1 - a.y0) * i / (a.satir - 1) : a.y0]; // satır i, sütun j
+  // satır i, sütun j · kose [sol üst, sağ üst, sağ alt, sol alt] varsa ızgara hafif eğik olabilir
+  const merkez = (a, i, j) => a.kose ? [0, 1].map((e) => { const u = a.sutun > 1 ? j / (a.sutun - 1) : 0, v = a.satir > 1 ? i / (a.satir - 1) : 0, k = a.kose; return (k[0][e] * (1 - u) + k[1][e] * u) * (1 - v) + (k[3][e] * (1 - u) + k[2][e] * u) * v; }) : [a.sutun > 1 ? a.x0 + (a.x1 - a.x0) * j / (a.sutun - 1) : a.x0, a.satir > 1 ? a.y0 + (a.y1 - a.y0) * i / (a.satir - 1) : a.y0];
 
   // ---------- okuma ----------
   function koyuluk(im, x, y, rw, rh) {
@@ -512,7 +586,13 @@
   }
   // Şablonu okumaya hazırlar (bir kez; sonuç saklanır)
   function yukle(sablon, ref) {
-    return { sablon, ref, es: kirp(bosalt(ref, sablon.alanlar)), aralik: aralik(sablon), taban: sablon.alanlar.map((a) => tabanlar(ref, a)) };
+    // halka çizgisinin yarıçapı: r dıştan ölçülmüş olabilir; şablonda en belirgin çıkan alınır
+    const olc = halka(ref), halkaR = sablon.alanlar.map((a) => {
+      let en = [8, 0]; // [en az belirginlik, yarıçap]
+      for (const o of [0.7, 0.8, 0.87, 0.94, 1, 1.07]) { const h = olc(a.r * o); let t = 0, n = 0; for (let i = 0; i < a.satir; i += a.satir > 12 ? 3 : 1) for (let j = 0; j < a.sutun; j++) { t += Math.min(25, h.yer(...merkez(a, i, j))); n++; } if (t / n > en[0]) en = [t / n, a.r * o]; }
+      return en[1];
+    });
+    return { sablon, ref, halkaR, es: kirp(bosalt(ref, sablon.alanlar)), aralik: aralik(sablon), taban: sablon.alanlar.map((a) => tabanlar(ref, a)) };
   }
   const ortanca = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1];
   // Alandaki her yuvarlağın boş hâldeki koyuluğu. Aynı harf/rakamı taşıyan sıra boyunca ortanca; ilk form dolu olsa da doğru çıkar.
@@ -570,5 +650,5 @@
     for (const a of sablon.alanlar) if (a.tur === 'cevap') { b.set(a.ad, (b.get(a.ad) || 0) + (a.ters ? a.sutun : a.satir)); sik = a.ters ? a.satir : a.sutun; }
     return { sik, bolumler: [...b].map(([ad, soru]) => ({ ad, soru })) };
   }
-  globalThis.Sablon = { hazirla, yukle, kabaca, hizala, kendisi, izgaraBul, satirKutusu, H, merkez, oku, form, kagitKoseleri, duzIsik };
+  globalThis.Sablon = { hazirla, yukle, kabaca, hizala, kendisi, izgaraBul, satirKutusu, H, homografi, carpit, pik, egri, halka, merkez, oku, form, kagitKoseleri, duzIsik };
 })();

@@ -49,6 +49,7 @@ const kendi = {
   KATILIM: kacis(oku('katilim.js'), 'script'),
   GUNCELLE: kacis(oku('guncelle.js'), 'script'),
   SABLON: kacis(oku('sablon.js'), 'script'),
+  BOLGE: kacis(oku('bolge.js'), 'script'),
   TANIT: kacis(oku('tanit.js'), 'script'),
   TARA: kacis(oku('tara.js'), 'script'),
   DEPO: kacis(oku('depo.js'), 'script'),

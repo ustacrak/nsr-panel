@@ -49,7 +49,7 @@ Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama
 
 ### Yayınevinin kendi optiği
 1. **Tara** → "Ne tarıyorsun?" bölümünden sınavı seç, kamerayı aç, ilk formu göster (dolu olabilir), **Bu formu tanıt**'a bas.
-2. Panel sırayla sorar: numara nerede, isim hangi kutuda, kitapçık nerede, dersler nerede. Yuvarlakların etrafına kutu çiz. Turuncu daireler yuvarlaklara oturmuyorsa uçtaki noktaları sürükle, soru sayısını düzelt.
+2. Panel kâğıdı düzleştirir, bölümleri kendisi bulur ve ne olduklarını tahmin eder. Yanlış ya da **?** olan kutuya dokun, ne olduğunu seç: Numara, İsim, Kitapçık, Ders, Kullanma. Soru sayısı yanlışsa **Sayı yanlış**, bulunamayan bölüm varsa **Eksik bölüm ekle**. Sonra **Doğru, devam**.
 3. Sonunda okuduğunu gösterir. Doğruysa forma ad verip kaydet.
 4. Kamera açıkken kâğıtları sırayla önünden geçir, düğmeye basma. Kaydedilenin üstünde **✓** ve öğrencinin adı çıkar, sıradakine geç. Turuncu ✓: kaydedildi ama bakılacak soru var. Başka yayınevinin formu gelince onu da bir kez tanıt; panel hangisi olduğunu kendisi seçer. **paylaş** ile form tanımını başka cihaza verebilirsin.
 
