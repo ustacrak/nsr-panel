@@ -61,7 +61,7 @@
     else if (elleMi(s) || s.elle || (k.imza === imza && !(k.tamam && k.im))) return s;
     const degisti = k.imza !== imza; k.imza = imza;
     if (degisti) yerlestir(s);
-    if (k.im) { const im = k.im; k.im = null; s.resim = jpeg(griTuval(im), 0.75).then((j) => { s.jpeg = j; s.w = im.w; s.h = im.h; }); }
+    if (k.im) { const im = k.im; k.im = null; s.resim = (im.jpeg ? Promise.resolve(im.jpeg) : jpeg(griTuval(im), 0.75)).then((j) => { s.jpeg = j; s.w = im.w; s.h = im.h; }); }
     if (yeni) duyur(s); else if (degisti) listeYenile();
     return s;
   }
@@ -114,7 +114,7 @@
       const u = URL.createObjectURL(new Blob([['kod-qr', 'kod-okuma'].map((id) => document.getElementById(id).textContent).join('\n;\n')], { type: 'text/javascript' })), w = new Worker(u);
       w.onmessage = (e) => geldi(e.data);
       w.onerror = (e) => { console.warn('Okuma işçisi açılamadı: ' + e.message); w.terminate(); w.onerror = null; i.ver = yerel(); yedege(); };
-      i.ver = (m, tasi) => w.postMessage(m, tasi || []);
+      i.ver = (m, tasi) => w.postMessage(m, tasi || []); i.birak = () => { w.terminate(); URL.revokeObjectURL(u); };
     } catch (e) { i.ver = yerel(); }
     return i;
   }
@@ -125,8 +125,10 @@
       yaz: kagitYaz, qr: qrIsle, kacti: () => { T.kacan++; titre([60, 60, 60]); ileti('Az önceki kâğıdı okuyamadım, bir daha göster', 'uyari'); sayacYaz(); },
       degisti: (p) => { if (p && p === havuz.parca() && !p.kagit && !p.qrS && p.hata) ileti(p.hata === 'BOS' ? 'Bu form boş' : p.hata === 'FORM_YENI' && p.islenen > 3 ? 'Kâğıdın tamamını göster. Yeni bir formsa "Bu formu tanıt"a bas' : 'Okuyorum, sabit tut…', ''); sayacYaz(); },
     });
-    await havuz.hazirla();
+    await havuz.hazirla(); yardimBak();
   }
+  // Aynı ağdaki cihazlar kare okumaya katılır (ag.js)
+  function yardimBak() { if (!havuz) return; havuz.yardim(T.akis ? globalThis.Ag.yardimcilar(havuz.formlar) : []); sayacYaz(); }
   const titre = (d) => { if (navigator.vibrate) navigator.vibrate(d); };
   function duyur(s) { // yeni kâğıt kaydedildi (önümüzdeki ya da arkadaki)
     titre(s.tur === 'tamam' ? 60 : [60, 60, 60]); ileti((s.bekleyen || s.sinavBekliyor ? '' : '✓ ') + s.baslik + (s.tur === 'tamam' ? '' : s.no && s.supheli ? ' · ' + s.supheli + ' soruya bak' : ' · ' + s.not), s.tur); listeYenile();
@@ -260,6 +262,7 @@
     N().ciz();
     await T.video.play().catch(() => {});
     if (!T.akis) return;
+    globalThis.Ag.taramaHali(true);
     const yol = T.akis.getVideoTracks()[0];
     yol.addEventListener('ended', kameraKapat);
     try { const y = yol.getCapabilities ? yol.getCapabilities() : {}; if (y.focusMode && y.focusMode.includes('continuous')) await yol.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); if (y.torch) { T.isikVar = true; N().ciz(); } } catch (e) { /* bu telefonda ayarlanamıyor */ }
@@ -270,7 +273,7 @@
   function kameraKapat() { // sırada bekleyen kareler arkada okunmaya devam eder
     cancelAnimationFrame(T.cizZm);
     if (T.akis) { T.akis.getTracks().forEach((t) => t.stop()); if (havuz) havuz.yeniParca(); }
-    T.akis = null; T.video = null; T.isikVar = T.isik = false;
+    T.akis = null; T.video = null; T.isikVar = T.isik = false; globalThis.Ag.taramaHali(false);
   }
   function ileti(m, tur) {
     T.ileti = m; T.iletiTur = tur;
@@ -289,13 +292,13 @@
     if (eski && (sp >= eski.supheli || !T.sayfalar.includes(eski))) { p.qrS = eski; return; }
     const im = yedek && o.okuma ? y.kod.oturum + o.okuma.no + o.okuma.cevaplar.join('') : '', t = im && T.sayfalar.find((x) => x.yedekNo === im);
     if (t) { p.qrS = t; p.qrTamam = true; return; }
-    const dz = rgbaTuval(o.duz), s = { z: Date.now(), kod: y.kod, baslik: '', not: '', tur: 'tamam', w: dz.width, h: dz.height, deneme: eski ? eski.deneme : 0 };
+    const s = { z: Date.now(), kod: y.kod, baslik: '', not: '', tur: 'tamam', w: o.duz.w, h: o.duz.h, deneme: eski ? eski.deneme : 0 };
     if (im) s.yedekNo = im;
     isle(s, { kod: y.kod }, null, o.okuma || undefined);
     if (s.bekleyen) { s.bekleyen = true; s.ata = (kisi) => isle(s, { kod: y.kod }, kisi.no, o.okuma); }
     ekle(s); p.qrS = s; p.qrTamam = !s.supheli;
     duyur(s);
-    s.jpeg = await jpeg(dz, 0.82);
+    s.jpeg = o.duz.jpeg || await jpeg(rgbaTuval(o.duz), 0.82);
   }
 
   // ---------- akan görüntü ----------
@@ -346,7 +349,7 @@
     x.font = '600 16px sans-serif'; x.textAlign = 'center';
     [d.ad, d.alt].filter(Boolean).forEach((m, i) => { const g = Math.min(W - 16, x.measureText(m).width + 20), y = cy + R + 12 + i * 30; x.fillStyle = 'rgba(16,22,20,.82)'; x.fillRect(cx - g / 2, y, g, 27); x.fillStyle = '#fff'; x.fillText(m, cx, y + 19, g - 12); });
   }
-  function sayacMetni() { const a = havuz ? havuz.arkada() : 0; return [T.sayfalar.length + ' kâğıt', a ? a + ' tanesi arkada okunuyor' : '', T.kacan ? T.kacan + ' okunamadı' : ''].filter(Boolean).join(' · '); }
+  function sayacMetni() { const a = havuz ? havuz.arkada() : 0, y = havuz && T.akis ? havuz.yardimci() : 0; return [T.sayfalar.length + ' kâğıt', a ? a + ' tanesi arkada okunuyor' : '', T.kacan ? T.kacan + ' okunamadı' : '', y ? y + ' cihaz yardım ediyor' : ''].filter(Boolean).join(' · '); }
   function sayacYaz() { const e = document.querySelector('.kamera-sayac'); if (e) e.textContent = sayacMetni(); }
   async function elleCek() {
     const v = T.video;
@@ -363,7 +366,7 @@
     return 'tarama-' + (o ? o.sinavlar.map((s) => s.ad).join('-').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) + '-' : '') + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.pdf';
   }
   async function pdfVer(paylas) {
-    await N().ver(pdfAdi(), P.yaz(T.sayfalar), 'application/pdf', paylas);
+    await N().ver(pdfAdi(), P.yaz(T.sayfalar.filter((s) => s.jpeg)), 'application/pdf', paylas);
   }
 
   // ---------- Tara ekranı ----------
@@ -506,10 +509,19 @@
     kok.append(h('div', { sinif: 'eylemler' }, h('button', { type: 'button', sinif: 'dugme', onclick: () => { N().git('tara'); setTimeout(kameraAc, 50); } }, 'Eksikleri tara'), h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'eksik-okulizyon', onclick: () => okulizyon(o) }, 'Okulizyon dosyası'), h('button', { type: 'button', sinif: 'bag', onclick: () => N().git('katilim/' + id) }, 'Bütün yoklama')));
     return kok;
   }
+  // Başka cihaz bu kâğıdın resmini istiyor
+  function sayfaVer(o, no) {
+    const s = T.sayfalar.find((x) => x.oturum === o && x.no === no && x.jpeg), ot = oturumlar().find((x) => x.id === o); if (!s || !s.kutu || !ot || !ot.optik || !ot.optik[no]) return null;
+    return { jpeg: s.jpeg, w: s.w, h: s.h, kutular: ot.optik[no].c.map((c, b) => Array.from({ length: c.length }, (_, i) => s.kutu(b, i))) };
+  }
+  // Başka cihazdan kayıt geldi: kamera açıkken yalnız liste yenilenir
+  function uzaktan() { if (T.akis) listeYenile(); return !!T.akis; }
   const formBul = (o, sinavId) => o.sinavlar.find((s) => s.id === sinavId);
 
   async function cevapPenceresi(o, x) {
-    if (await globalThis.Duzelt.ac(o, x.no, T.sayfalar.find((s) => s.oturum === o.id && s.no === x.no))) N().ciz();
+    let s = T.sayfalar.find((y) => y.oturum === o.id && y.no === x.no);
+    if (!s) { const r = await globalThis.Ag.resimIste(o.id, x.no); if (r) s = { jpeg: r.jpeg, w: r.w, h: r.h, kutu: (b, i) => (r.kutular[b] || [])[i] }; } // kâğıt telefonda tarandıysa resmi oradan gelir
+    if (o.optik[x.no] && await globalThis.Duzelt.ac(o, x.no, s)) N().ciz();
   }
 
   // ---------- Okulizyon ----------
@@ -579,5 +591,6 @@
     N().ver('yoklama-' + o.tarih + '-' + o.saat.replace(':', '') + '.xlsx', X.olustur([sayfa('Girmeyenler', sirali.filter((x) => x.durum === 'girmedi')), sayfa('Yoklama', sirali)]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
 
-  globalThis.Tara = { taraEkrani, katilimEkrani, eksikEkrani, dosyaVer, gelenKontrol, kameraKapat };
+  globalThis.Ag.dinle(yardimBak);
+  globalThis.Tara = { isciAc, sayfaVer, uzaktan, _havuz: () => havuz, taraEkrani, katilimEkrani, eksikEkrani, dosyaVer, gelenKontrol, kameraKapat };
 })();

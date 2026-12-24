@@ -1,18 +1,19 @@
 /* Akarken okuma: kareler sıraya girer, birkaç işçi arkada okur, aynı kâğıdın kareleri birleşir. DOM yok; globalThis.Akis.
    parça: kameranın önünde duran bir kâğıt (kare göndermeye ara verilmeden). Hoca sıradakine geçse de eski parçanın kareleri okunmaya devam eder.
+   yardımcı: başka cihazdaki işçi (ag.js); yanıt gelmezse kare burada okunur.
    kâğıt: karelerin birleşimi {id (form), n: kaç kare, birlesik, kr: karar, im, s: yazıldığı sayfa, tamam} */
 (function () {
   'use strict';
   const L = globalThis.Kilit, SINIR = 12, KARE = 5;
   // o: {adet, isciAc(geldi, bozuldu) → {ver(m, tasi)}, formlar() → [F], kimMi(kr) → öğrenci belli mi, yaz(kagit), qr(yanit, sor, parca) → söz, kacti(parca), degisti()}
   function kur(o) {
-    const isciler = [], kuyruk = [], istek = [], kagitlar = [];
+    const isciler = [], uzaklar = [], kuyruk = [], istek = [], kagitlar = [];
     let parca = null, parcaNo = 0, imza = '', once = 'form', kapali = false;
     const F = new Map();
 
     // ---------- işçiler ----------
     function isciKur() {
-      const i = { mesgul: false, coz: null };
+      const i = { mesgul: false, coz: null, sure: 0 };
       const geldi = (x) => { const c = i.coz; i.coz = null; if (c) c(x); };
       i.w = o.isciAc(geldi, () => geldi({ tip: 'hata', kod: 'ISCI', ileti: '' }));
       i.sor = (m, tasi) => new Promise((coz) => { i.coz = coz; i.w.ver(m, tasi); });
@@ -46,9 +47,9 @@
       }
       dagit();
     }
-    function sec() {
+    function sec(uzak) {
       let en = null;
-      for (const x of kuyruk) { // önce hiç bakılmamış yeni kâğıt, sonra eskiler sırayla; bitmiş kâğıdın kareleri en son
+      for (const x of kuyruk) { if (uzak && x.yerel) continue; // önce hiç bakılmamış yeni kâğıt, sonra eskiler sırayla; bitmiş kâğıdın kareleri en son
         const p = x.p, puan = (doydu(p) ? 0 : 1000) + (p === parca && p.islenen + p.icerde < 2 ? 500 : 0) - Math.min(400, p.no - kuyruk[0].p.no) + Math.min(0.9, x.keskin / 100);
         if (!en || puan > en[0]) en = [puan, x];
       }
@@ -57,22 +58,32 @@
     }
     function dagit() {
       if (kapali) return;
-      for (const i of isciler) {
-        if (i.mesgul) continue;
-        const is = istek.shift(), x = is ? null : sec();
-        if (!is && !x) return;
+      const an = Date.now(), bos = [...isciler, ...uzaklar].filter((i) => !i.mesgul && !i.gitti && !(i.dinlen > an)).sort((a, b) => a.sure - b.sure); // hızlı olan önce
+      for (const i of bos) {
+        const is = i.kim ? null : istek.shift(), x = is ? null : sec(!!i.kim);
+        if (!is && !x) { if (i.kim) continue; return; }
         i.mesgul = true;
         (is ? is(i) : isle(i, x)).catch((e) => console.error(e)).then(() => { i.mesgul = false; bitenler(); dagit(); });
       }
     }
     async function isle(i, x) {
-      const p = x.p; p.icerde++;
+      const p = x.p, t0 = Date.now(); let geri = false; p.icerde++;
       try {
-        const y = await i.sor({ tur: 'kare', r: x.r, once }, [x.r.g.buffer]);
+        const y = await i.sor({ tur: 'kare', r: x.r, once, esik: p.kagit ? p.kagit.imNet : 0 }, i.kim ? undefined : [x.r.g.buffer]);
         if (kapali) return;
+        if (!y) { geri = true; x.yerel = true; kuyruk.push(x); i.dinlen = Date.now() + 4000; setTimeout(dagit, 4050); return; } // cihaz gitti ya da formu bilmiyor: kare kaybolmaz
+        const g = Date.now() - t0; i.sure = i.sure ? i.sure * 0.7 + g * 0.3 : g; if (i.kim) say.uzak++; else say.yerel++;
         p.sonuc = y.tip === 'hata' ? y : null;
+        if (y.tip === 'form' && !y.g.im && !(p.kagit && L.ayniMi(p.kagit.birlesik, y.g) >= 0.5)) { const r = await i.sor({ tur: 'im' }); if (kapali) return; if (r && r.im) y.g.im = r.im; } // yardımcı resmi yollamamıştı ama kâğıt değişmiş
         if (y.tip === 'form') { once = 'form'; topla(p, y); } else if (y.tip === 'qr') { once = 'qr'; p.iyi++; await o.qr(y, i.sor, p); } else if (y.kod !== 'ISCI') p.hata = y.kod;
-      } finally { p.icerde--; p.islenen++; if (!kapali) o.degisti(p); }
+      } finally { p.icerde--; if (!geri) { p.islenen++; if (!kapali) o.degisti(p); } }
+    }
+    const say = { yerel: 0, uzak: 0 };
+    // l: [{ad, kim, sor}] başka cihazlardaki işçiler; listeden düşen elindeki işi bitirince gider
+    function yardim(l) {
+      for (let n = uzaklar.length - 1; n >= 0; n--) if (!l.some((x) => x.ad === uzaklar[n].ad)) { uzaklar[n].gitti = true; uzaklar.splice(n, 1); }
+      for (const x of l) if (!uzaklar.some((u) => u.ad === x.ad)) uzaklar.push({ ad: x.ad, kim: x.kim, mesgul: false, sure: 0, sor: (m) => x.sor(m) });
+      dagit();
     }
     // Sıraya girmeden tek resim (dosyadan): → işçinin yanıtı
     const tek = (r, yalniz) => new Promise((coz) => { istek.push(async (i) => coz(await i.sor({ tur: 'kare', r, once: 'form', yalniz }, [r.g.buffer]))); dagit(); });
@@ -90,12 +101,12 @@
       const ilk = L.karar(f, g);
       if (ilk.isaret.length < 3) { if (p) { p.iyi++; p.hata = 'BOS'; } return null; }
       let k = bul(p || {}, y.id, g, ilk);
-      if (!k) kagitlar.push(k = { id: y.id, F: f, n: 0, goz: [], birlesik: null, kr: null, im: null, imNet: 0, s: null, tamam: false, parcalar: new Set() });
+      if (!k) kagitlar.push(k = { id: y.id, F: f, n: 0, goz: [], birlesik: null, kr: null, im: null, imNet: 0, sablon: f.sablon, s: null, tamam: false, parcalar: new Set() });
       if (p) { p.iyi++; p.kagit = k; k.parcalar.add(p); }
       k.son = Date.now();
       if (k.tamam) return k;
       k.n++; const v = net(g);
-      if (v > k.imNet) { k.im = g.im; k.imNet = v; k.sablon = f.sablon; }
+      if (g.im && v > k.imNet) { k.im = g.im; k.imNet = v; k.sablon = f.sablon; }
       g.im = null; k.goz.push(g);
       if (k.goz.length > KARE) k.goz.splice(k.goz.reduce((e, q, i) => (net(q) < net(k.goz[e]) ? i : e), 0), 1);
       k.birlesik = L.birlestir(k.goz); k.kr = L.karar(f, k.birlesik);
@@ -119,8 +130,8 @@
     // Şu an önde duran dışında okunmayı bekleyen kâğıt sayısı
     const arkada = () => { const s = new Set(); kuyruk.forEach((x) => { if (x.p !== parca && !doydu(x.p)) s.add(x.p); }); parcalar.forEach((p) => { if (p !== parca && p.icerde && !doydu(p)) s.add(p); }); return s.size; };
     return {
-      hazirla, ver, tek, topla, yeniParca: yeni, bitenler, arkada, bekleyen, doydu, kagitlar,
-      parca: () => parca || yeni(), bosta: () => !kuyruk.length && !istek.length && isciler.every((i) => !i.mesgul),
+      hazirla, ver, tek, yardim, say, formlar: () => [...F.keys()], yardimci: () => new Set(uzaklar.map((i) => i.kim)).size, topla, yeniParca: yeni, bitenler, arkada, bekleyen, doydu, kagitlar,
+      parca: () => parca || yeni(), bosta: () => !kuyruk.length && !istek.length && isciler.concat(uzaklar).every((i) => !i.mesgul),
       unut: (k) => { const i = kagitlar.indexOf(k); if (i >= 0) kagitlar.splice(i, 1); }, sifirla: () => { kuyruk.length = 0; kagitlar.length = 0; parcalar.clear(); parca = null; },
     };
   }

@@ -63,10 +63,28 @@ Bir öğrencinin başka cevaplı ikinci kâğıdı gelirse panel üstüne yazmaz
 
 Okulun kendi optik okuyucusunun `.txt` dosyası da **Optik okuyucu dosyası yükle** ile alınır.
 
-## Telefon uygulaması
-`NSR-Panel.apk` aynı paneldir. Kâğıtları telefonla tara, **PDF paylaş** ile bilgisayara gönder, `Dosyalar/Gelen` içine koy. Sonucu telefonda da görmek istersen bilgisayarda Ayarlar → **Yedek indir**, dosyayı telefonda NSR Panel ile aç.
+## Telefon uygulaması ve cihazları eşitleme
+`NSR-Panel.apk` aynı paneldir. Telefon ve bilgisayarlar aynı Wi-Fi'daysa kayıtları kendiliğinden eşitler, dosya taşımak gerekmez.
+
+**Bir kez kurulur:**
+1. Telefonda NSR Panel uygulaması: **Ayarlar** → **Cihazlar** → **Eşitlemeyi aç**. Ekranda bir kod çıkar.
+2. Bilgisayarda NSR Panel: **Ayarlar** → **Cihazlar**, kodu yaz, **Bağlan**.
+3. Başka bilgisayar ya da telefon için telefonda **Yeni cihaz ekle**.
+
+İki cihazda da kayıt varsa panel sorar: **Birleştir** ya da telefondakini al (bilgisayardaki önce yedek dosyası olarak iner). Emin değilsen önce Ayarlar → **Yedek indir**.
+
+**Sonrası kendiliğinden:**
+- Telefonda okunan yoklama ve optik bilgisayara, bilgisayarda yaptığın değişiklik telefona geçer. Bağlantı kopsa da ikisi çalışır, yeniden bağlanınca farklar birleşir.
+- Telefon kâğıt tararken kareleri bağlı bilgisayarlar da okur. Sayaçta "1 cihaz yardım ediyor" yazar.
+
+**Bilmen gerekenler:**
+- Telefon uygulaması açık ve ekranda olmalı; bilgisayarlar birbirine telefon üzerinden bağlanır. Yalnız bilgisayarlar arasında eşitleme yoktur.
+- Kayıtlar internete çıkmaz, cihazlar arasında şifreli gider. Kodu yalnız kendi cihazına yaz: bağlanan cihaz bütün kaydı görür ve değiştirebilir.
+- Her cihazda aynı sürüm olsun.
+- Dosyayla taşımak hâlâ olur: telefonda **PDF paylaş**, bilgisayarda Ayarlar → **Yedek indir**.
 
 ## Sorun olursa
 - **Klasöre kaydedilmiyor**: üstteki düğmeye bas. Panel zip'in içinden ya da doğrudan Masaüstü'nden açıldıysa klasöre taşı.
 - **Kâğıt okunmuyor**: dört köşedeki siyah kareler ve QR karede olsun, üstüne gölge düşmesin.
 - **Bilgisayar değişti**: klasörün tamamını kopyala.
+- **Cihazlar bağlanmıyor**: ikisi aynı Wi-Fi'da ve telefonda uygulama açık mı bak. Okul ağı cihazları birbirinden ayırıyorsa telefonun kişisel erişim noktasını (hotspot) aç, bilgisayarı ona bağla, telefonda **Yeni cihaz ekle**'ye basıp çıkan kodu yaz.

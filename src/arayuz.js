@@ -124,7 +124,20 @@
       kayitHatasi(e);
     });
   }
-  function degisti() { kayitIste(); baslikGuncelle(); }
+  function degisti() { kayitIste(); baslikGuncelle(); globalThis.Ag.degisti(); }
+  // Başka cihazdan gelen değişiklik kayda işlendi (Ag): kaydet, ekranı yenile. Hoca bir kutuya yazıyorsa bitirmesini bekle.
+  let uzakBekler = false;
+  function uzaktan(yollar) {
+    kayitIste(); renkleriHazirla();
+    for (const y of yollar) if (y[0] === 'f') globalThis.Tanit.unut(y.slice(2));
+    if (yol().ekran === 'tara' && globalThis.Tara.uzaktan()) return;
+    const e = document.activeElement;
+    if (e && $('#ana').contains(e) && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'file'].includes(e.type)))) {
+      if (!uzakBekler) { uzakBekler = true; e.addEventListener('blur', () => { uzakBekler = false; setTimeout(yenidenCiz, 0); }, { once: true }); }
+      baslikGuncelle(); return;
+    }
+    yenidenCiz();
+  }
 
   function kayitHatasi(e) {
     if (e && e.kod === 'ESKI_SEKME') {
@@ -217,7 +230,7 @@
       baslikGuncelle();
       ciz({ gezin: true });
     }
-    listeKontrol('acilis');
+    listeKontrol('acilis').then(globalThis.Ag.basla);
     return true;
   }
   async function kaydiAc() {
@@ -256,7 +269,7 @@
           onclick: async () => sonucIsle(await (ilk ? D.klasorSec() : D.izinIste())),
         }, ilk ? 'Klasörü seç' : 'Başla')),
       h('div', { sinif: 'kapi-alt' },
-        h('button', { type: 'button', sinif: 'bag', 'data-test': 'kapi-atla', onclick: () => { ui.kapi = null; ui.kapiMesaj = ''; baslikGuncelle(); ciz({ gezin: true }); } }, 'Kaydetmeden bak'),
+        h('button', { type: 'button', sinif: 'bag', 'data-test': 'kapi-atla', onclick: () => { ui.kapi = null; ui.kapiMesaj = ''; baslikGuncelle(); ciz({ gezin: true }); globalThis.Ag.basla(); } }, 'Kaydetmeden bak'),
         !ilk ? h('button', { type: 'button', sinif: 'bag', 'data-test': 'kapi-baska', onclick: async () => sonucIsle(await D.klasorSec()) }, 'Başka klasör seç') : null));
   }
 
@@ -287,13 +300,19 @@
     toastZaman = setTimeout(() => t.replaceChildren(), 7000);
   }
 
+  // Eşitleme açıksa yalnız o işlem geri alınır; arada başka cihazdan gelenler kalır
+  function geriAlici(anlik) {
+    const sonra = globalThis.Ag.durum().acik ? JSON.stringify(veri) : null;
+    return () => { if (sonra) globalThis.Esit.geri(veri, JSON.parse(anlik), JSON.parse(sonra)); else veri = JSON.parse(anlik); renkleriHazirla(); degisti(); ciz(); };
+  }
   // Değişiklik + "Geri al" bildirimi
   function geriAlinabilir(mesaj, islem) {
     const anlik = JSON.stringify(veri);
     islem();
+    const geri = geriAlici(anlik);
     degisti();
     ciz();
-    bildir(mesaj, { ad: 'Geri al', fn: () => { veri = JSON.parse(anlik); renkleriHazirla(); degisti(); ciz(); } });
+    bildir(mesaj, { ad: 'Geri al', fn: geri });
   }
 
   // ---------- yol (hash) ----------
@@ -373,6 +392,7 @@
       else if (r.ekran === 'salon') ic = salonEkrani(r.id);
       else if (r.ekran === 'ogrenciler') ic = ogrencilerEkrani();
       else if (r.ekran === 'ayarlar') ic = ayarlarEkrani();
+      else if (r.ekran === 'cihazlar') ic = globalThis.Ag.ekran();
       else if (r.ekran === 'tara') ic = globalThis.Tara.taraEkrani();
       else if (r.ekran === 'form') ic = globalThis.Tanit.formEkrani();
       else if (r.ekran === 'katilim') ic = globalThis.Tara.katilimEkrani(r.id);
@@ -398,6 +418,7 @@
       h('div', { sinif: 'ust-sat' },
         h('div', { sinif: 'marka', 'data-test': 'okul' }),
         h('div', { sinif: 'ust-sag' },
+          h('a', { id: 'ag-durum', sinif: 'ag-durum', href: '#/cihazlar', hidden: true, 'data-test': 'ag-durum' }),
           h('span', { id: 'durum', 'data-test': 'durum', sinif: 'durum', role: 'status' }),
           h('button', { type: 'button', sinif: 'dugme kucuk hata-dugme', id: 'kaydi-ac', hidden: true, 'data-test': 'kaydi-ac', onclick: kaydiAc }, 'Kaydı aç'),
           h('button', { type: 'button', sinif: 'dugme kucuk hata-dugme', id: 'cakisma-bag', hidden: true, 'data-test': 'cakisma-coz', onclick: cakismaSor }, 'Seç'))),
@@ -413,12 +434,12 @@
   function baslikGuncelle() {
     if (!veri) return;
     const r = yol();
-    const aktif = { sinav: 'sinavlar', sonuc: 'sinavlar', katilim: 'sinavlar', form: 'tara', eksik: 'tara', salon: 'salonlar' }[r.ekran] || r.ekran;
+    const aktif = { sinav: 'sinavlar', sonuc: 'sinavlar', katilim: 'sinavlar', form: 'tara', eksik: 'tara', salon: 'salonlar', cihazlar: 'ayarlar' }[r.ekran] || r.ekran;
     $('.marka').textContent = veri.okul || 'NSR Panel';
     document.querySelectorAll('#ust [data-sekme]').forEach((a) => {
       if (a.dataset.sekme === aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    durumGuncelle();
+    durumGuncelle(); globalThis.Ag.ozetYaz();
   }
 
   // ---------- ortak parçalar ----------
@@ -456,7 +477,7 @@
       .replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
   }
   function yedekIndir() {
-    ver('nsr-yedek-' + bugun() + '.json', new TextEncoder().encode(JSON.stringify(veri)), 'application/json');
+    return ver('nsr-yedek-' + bugun() + '.json', new TextEncoder().encode(JSON.stringify(veri)), 'application/json');
   }
 
   const salonBul = (id) => veri.salonlar.find((s) => s.id === id);
@@ -1857,6 +1878,12 @@
       h('div', { sinif: 'katla-ic' }, veri.dersler.map(dersSatir),
         h('button', { type: 'button', sinif: 'dugme', onclick: () => { const son = veri.dersler[veri.dersler.length - 1]; veri.dersler.push({ no: son ? son.no + 1 : 1, saat: '08:30', sure: 40 }); degisti(); ciz(); } }, 'Ders ekle'))));
 
+    // eşitleme
+    const ag = globalThis.Ag.durum();
+    kok.append(h('div', { sinif: 'blok' }, h('h2', null, 'Cihazlar'),
+      h('p', { sinif: 'ipucu' }, 'Telefon ve bilgisayarlar aynı Wi-Fi\'da birbirine bağlanır: kayıtlar kendiliğinden eşitlenir, kâğıtları birlikte okurlar.'),
+      h('div', { sinif: 'eylemler' }, h('a', { sinif: 'dugme' + (ag.acik ? '' : ' ana-dugme'), href: '#/cihazlar', 'data-test': 'cihazlar-ac' }, ag.acik ? 'Cihazları gör' : 'Cihaz bağla'), ag.acik ? h('span', { sinif: 'ikincil' }, ag.metin) : null)));
+
     // yedek
     const dosya = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'data-test': 'yedek-dosya', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) yedekYukle(f); } });
     kok.append(h('div', { sinif: 'blok' }, h('h2', null, 'Yedek'),
@@ -1876,7 +1903,7 @@
   }
 
   async function hepsiniSil() {
-    const ok = await soru('Her şey silinsin mi?', 'Bütün salonlar, öğrenciler ve sınavlar silinecek. Bu işlem geri alınamaz. Yedeğin varsa sonra geri yükleyebilirsin.', 'Her şeyi sil', true);
+    const ok = await soru('Her şey silinsin mi?', (globalThis.Ag.durum().acik ? 'Eşitlenen öbür cihazlardan da silinir. ' : '') + 'Bütün salonlar, öğrenciler ve sınavlar silinecek. Bu işlem geri alınamaz. Yedeğin varsa sonra geri yükleyebilirsin.', 'Her şeyi sil', true);
     if (!ok) return;
     veri = M.bosVeri();
     ui.gerial = {}; ui.salonSec = {}; ui.secili = null; ui.secAcik = null; ui.ogrAra = ''; ui.ogrSube = '';
@@ -1903,16 +1930,17 @@
         h('ul', { 'data-test': 'yedek-ozet' },
           v.okul ? h('li', null, 'Okul: ' + v.okul) : null,
           h('li', null, v.ogrenciler.length + ' öğrenci'), h('li', null, v.salonlar.length + ' salon'), h('li', null, v.oturumlar.length + ' sınav')),
-        h('p', { sinif: 'uyari-yazi' }, 'Şu an ekrandaki bilgilerin yerine geçecek.')),
+        h('p', { sinif: 'uyari-yazi' }, 'Şu an ekrandaki bilgilerin yerine geçecek.' + (globalThis.Ag.durum().acik ? ' Eşitlenen öbür cihazlarda da.' : ''))),
       tamam: 'Yedeği yükle', tehlike: true,
     });
     if (!ok) return;
     const anlik = JSON.stringify(veri);
     veri = v;
     ui.gerial = {}; ui.salonSec = {}; ui.secili = null; ui.secAcik = null;
+    const geri = geriAlici(anlik);
     degisti();
     git('sinavlar');
-    bildir('Yedek yüklendi.', { ad: 'Geri al', fn: () => { veri = JSON.parse(anlik); degisti(); ciz(); } });
+    bildir('Yedek yüklendi.', { ad: 'Geri al', fn: geri });
   }
 
   // =====================================================================
@@ -1959,7 +1987,7 @@
     } });
     document.body.append(ui.klasorInput);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // tarayıcı yer açarken kaydı silmesin
-    globalThis.NSR = { h, depo: D, veri: () => veri, degisti, ciz, git, yol, bildir, pencere, alan, ver, formAl };
+    globalThis.NSR = { h, depo: D, veri: () => veri, degisti, ciz, git, yol, bildir, pencere, alan, ver, formAl, yedekIndir, yenidenCiz, uzaktan, kayitYaz: kayitIste, veriKoy: (v) => { veri = v; renkleriHazirla(); } };
     globalThis.nsrGeri = () => { const p = document.querySelector('dialog[open]'); if (!p) return false; p.dispatchEvent(new Event('cancel', { cancelable: true })); return true; };
     globalThis.nsrDosya = async (ad, tur, url) => disDosya([new File([await (await fetch(url)).arrayBuffer()], ad, { type: tur })]);
     let r = { kaynak: 'yok', veri: null, izin: 'yok', apiVar: D.apiVar, kirli: false };
@@ -1994,6 +2022,7 @@
     document.documentElement.setAttribute('data-hazir', '1');
     if (r.kaynak === 'cakisma') await cakismaSor();
     if (!ui.kapi && r.izin === 'granted') { await listeKontrol('acilis'); globalThis.Tara.gelenKontrol(); }
+    if (!ui.kapi) globalThis.Ag.basla();
     globalThis.Guncelle.kontrol().then(guncelleGoster);
   }
   basla();

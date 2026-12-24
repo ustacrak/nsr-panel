@@ -2,7 +2,8 @@
 //  1) IndexedDB: her değişiklikte anında (emniyet). Kayıtlar panelin durduğu KLASÖR YOLUNA göre anahtarlanır.
 //  2) Klasördeki Sistem/Kayit/sinav-kayit.txt: asıl kayıt. Klasör tutamacı IndexedDB'de saklanır; izin tıklamayla gelir.
 //     Uzantı bilerek .txt: Chrome .js yazımını .exe gibi Safe Browsing'e sorar ve engelleyebilir. Kökteki eski kayıtlar bir kez devralınır.
-// Yerel kayıt: {surum, veri, temel (son eşitlenen dosya kimliği), kirli, zaman, tutamac, indirilen}
+// iz: eşitleme damgaları (esit.js), kayıtla birlikte saklanır ki eski bir klasör yenisinin üstüne yazmasın.
+// Yerel kayıt: {surum, veri, iz, temel (son eşitlenen dosya kimliği), kirli, zaman, tutamac, indirilen}
 (function () {
   'use strict';
   const AD = 'sinav-yerlesim', DEPO = 'ana', ESKI = 'ana';
@@ -95,7 +96,7 @@
 
   // ---------- durum ----------
   const S = {
-    R: { surum: 0, veri: null, temel: null, kirli: false, zaman: '', tutamac: null, indirilen: null },
+    R: { surum: 0, veri: null, iz: null, temel: null, kirli: false, zaman: '', tutamac: null, indirilen: null },
     surum: 0,
     degisim: 0,          // her kaydet() çağrısında artar
     yerelKirli: false, yerelYaziyor: false, yerelSoz: null,
@@ -140,7 +141,7 @@
     if (o.kimlik === 'bos' || o.veri == null) return null;
     const r = globalThis.Motor.veriDogrula(o.veri);
     if (!r.tamam) throw hataYap('BOZUK_DOSYA', 'Kayıt dosyası bozuk');
-    return { kimlik: o.kimlik, zaman: o.zaman || '', veri: r.veri };
+    return { kimlik: o.kimlik, zaman: o.zaman || '', veri: r.veri, iz: o.iz && typeof o.iz === 'object' && o.iz.k ? o.iz : null };
   }
   // eval yok: önek/sonek soyulup JSON.parse
   function kayitCoz(metin) {
@@ -152,7 +153,7 @@
     return kayitDogrula(o);
   }
   function kayitMetni(veri, kimlik) {
-    return ON + JSON.stringify({ kimlik, zaman: simdi(), bicim: 1, veri }) + SON;
+    return ON + JSON.stringify({ kimlik, zaman: simdi(), bicim: 1, veri, iz: S.R.iz || undefined }) + SON;
   }
   function betikKaydi() {
     const o = globalThis.SINAV_KAYIT;
@@ -228,7 +229,7 @@
     // Açılışta değişen yoksa yerel kayda yazılmaz: yoksa açık duran öbür sekme "eski sekme" sayılırdı.
     if (kaynak === 'dosya') {
       const ayni = R.veri && R.temel === dosya.kimlik && !R.kirli;
-      R.veri = dosya.veri; R.temel = dosya.kimlik; R.kirli = false; R.zaman = dosya.zaman;
+      R.veri = dosya.veri; R.iz = dosya.iz; R.temel = dosya.kimlik; R.kirli = false; R.zaman = dosya.zaman;
       if (!ayni) yerelArka();
       return { kaynak, veri: R.veri, kirli: false };
     }
@@ -402,7 +403,7 @@
       S.cakisma = null;
       const R = S.R;
       if (secim === 'dosya' && c.dosya) {
-        R.veri = c.dosya.veri; R.temel = c.dosya.kimlik; R.kirli = false; R.zaman = c.dosya.zaman;
+        R.veri = c.dosya.veri; R.iz = c.dosya.iz; R.temel = c.dosya.kimlik; R.kirli = false; R.zaman = c.dosya.zaman;
         yerelArka();
         return { veri: R.veri };
       }
@@ -423,6 +424,11 @@
     },
     hemenYaz() { if (S.R.kirli && S.R.tutamac && !S.cakisma) return dosyaYaz(); return Promise.resolve(); },
     yenidenDene() { if (S.cakisma) return Promise.resolve(); S.tekrar = false; return dosyaYaz(); },
+    iz() { return S.R.iz || null; },
+    izKoy(iz) { S.R.iz = iz; }, // sonraki kaydet() ile yazılır
+    // Bu cihaza özgü küçük kayıtlar (eşitleme ayarı): klasöre yazılmaz, kopyalanan klasörle gitmez
+    async ekOku(ad) { return idbOku(ad + ':' + yolBilgi.anahtar); },
+    ekYaz(ad, v) { return idbIslem(ad + ':' + yolBilgi.anahtar, () => (v == null ? { sil: true } : { yaz: v })); },
     bekleyen() { return !!(S.R.tutamac && S.R.kirli); },
     dinle(f) { S.dinleyiciler.push(f); },
 

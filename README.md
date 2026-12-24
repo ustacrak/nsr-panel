@@ -2,7 +2,7 @@
 
 Okullar için sınav paneli: öğrencileri salonlara yerleştirir, yoklamalı oturma planı ve optik form basar, kâğıtları telefon kamerasıyla okur, Okulizyon'a yüklenecek dosyayı hazırlar.
 
-**Tek HTML dosyası. Kurulum yok, sunucu yok, hesap yok.** Öğrenci bilgisi bilgisayardan çıkmaz.
+**Tek HTML dosyası. Kurulum yok, sunucu yok, hesap yok.** Öğrenci bilgisi internete çıkmaz; eşitlemeyi açarsan yalnız aynı ağdaki kendi cihazlarına şifreli gider.
 
 ![Yoklama ve optik ekranı](belge/yoklama.png)
 
@@ -13,6 +13,7 @@ Okullar için sınav paneli: öğrencileri salonlara yerleştirir, yoklamalı ot
 | Baskı | Beş tasarım, hepsi siyah beyazda da ayırt edilir |
 | Okuma | QR + köşe işaretleri; yoklama ve optik tarayıcının içinde, internetsiz okunur |
 | Yayınevi optikleri | Yeni form bir kez üstünde işaretlenerek tanıtılır, sonrakiler kameradan kendiliğinden okunur |
+| Eşitleme | Aynı Wi-Fi'daki telefon ve bilgisayarlar tek kayıt kullanır, tararken kareleri birlikte okur (Android uygulaması gerekir) |
 | Çıktı | Yoklama Excel'i, sabit sütunlu optik `.txt` (Okulizyon), taranmış PDF |
 
 ![Beş tasarım](belge/tasarimlar.png)
@@ -31,6 +32,8 @@ node --test test/*.test.mjs         # birim testleri
 python test/duman.py                # tarayıcı testleri (playwright)
 python test/tara.py                 # bas → işaretle → oku → dosya (playwright, ffmpeg, poppler)
 python test/tanit-ui.py             # yayınevi formunu tanıt → kameradan oku
+python test/ag.py                   # cihazlar arası eşitleme (playwright, JDK)
+python test/ag-tara.py              # kareleri başka cihazda okutma (playwright, JDK)
 python test/sablon.py               # yayınevi formu okuma doğruluğu (opencv)
 python test/okuma.py …              # okuyucu doğruluğu, bozulmuş sahte fotoğraflarla (opencv)
 mobil/derle.sh                      # Android uygulaması (Gradle'sız)
@@ -42,6 +45,7 @@ mobil/derle.sh                      # Android uygulaması (Gradle'sız)
 | `src/kagit.js` | Basılan kâğıdın milimetrik düzeni (basan da okuyan da bunu kullanır) |
 | `src/okuyucu.js` | Fotoğraftan QR, işaret, kutu ve şık okuma |
 | `src/sablon.js`, `src/tanit.js` | Yayınevi formunu tanıtma, hizalama ve okuma |
+| `src/esit.js`, `src/ag.js` | Cihazlar arası eşitleme: birleştirme kuralı; bağlantı, şifreleme, okuma yardımı |
 | `src/katilim.js` | Kim girdi, optik dosyası |
 | `src/depo.js` | Kayıt: tarayıcı deposu + klasör |
 | `src/arayuz.js`, `src/tara.js` | Ekranlar |

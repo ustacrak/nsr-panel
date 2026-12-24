@@ -234,7 +234,8 @@
     if (/[ ?]/.test(k) && k.replace(/[ ?]/g, '').length >= 2 && kr.sinif && kr.sube) { const re = new RegExp('^' + k.replace(/[ ?]/g, '\\d') + '$'), u = ogrenciler.filter((o) => re.test(o.no) && sinif(o)); if (u.length === 1) return { og: u[0], uyari: 'Numaranın bir hanesi okunamadı, sınıfından bulundu' }; }
     return { og: null, uyari: '' };
   }
+  const unut = (id) => hazir.delete(id); // form başka cihazda değişti
   function sil(id) { const v = N().veri(); v.sablonlar = liste().filter((s) => s.id !== id); hazir.delete(id); N().degisti(); N().ciz(); }
 
-  globalThis.Tanit = { yukle, ac, formEkrani, liste, tumu, ogrenciBul, sil, tuvalGri, TUR };
+  globalThis.Tanit = { unut, yukle, ac, formEkrani, liste, tumu, ogrenciBul, sil, tuvalGri, TUR };
 })();

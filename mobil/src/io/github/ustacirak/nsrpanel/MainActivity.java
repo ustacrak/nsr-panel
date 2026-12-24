@@ -75,6 +75,18 @@ public class MainActivity extends Activity {
     private final List<Integer> teslimBekleyen = new ArrayList<>();
     private boolean teslimDonuyor = false;
 
+    // Yerel ağ (Ag.java) → sayfa: küçük ileti doğrudan, büyüğü /ag/<n> adresinden okunur
+    private final Map<Integer, byte[]> agGelen = new ConcurrentHashMap<>();
+    private final AtomicInteger agSayac = new AtomicInteger(0);
+    private final Ag ag = new Ag((tur, c, veri) -> {
+        if (!guvenliSayfa) return;
+        String ek = "";
+        if (veri != null && veri.length <= 32768) ek = ",'" + Base64.encodeToString(veri, Base64.NO_WRAP) + "'";
+        else if (veri != null) { int n = agSayac.incrementAndGet(); agGelen.put(n, veri); ek = ",null," + n; }
+        final String kod = "window.nsrAg&&window.nsrAg('" + tur + "'," + c + ek + ")";
+        ui.post(() -> { if (web != null && guvenliSayfa) web.evaluateJavascript(kod, null); });
+    });
+
     // ---- yaşam döngüsü ----
     @Override
     protected void onCreate(Bundle b) {
@@ -109,6 +121,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ag.kapat();
         ui.removeCallbacksAndMessages(null);
         if (web != null) { kok.removeView(web); web.destroy(); }
         super.onDestroy();
@@ -214,6 +227,10 @@ public class MainActivity extends Activity {
                 if (yol.equals("/Sistem/Kayit/sinav-kayit.txt")) {
                     byte[] d = kayitBayt();
                     return yanit("text/plain", new ByteArrayInputStream(d), 200, "OK");
+                }
+                if (yol.startsWith("/ag/")) {
+                    byte[] d = agGelen.remove(Integer.parseInt(yol.substring(4)));
+                    if (d != null) return yanit("application/octet-stream", new ByteArrayInputStream(d), 200, "OK");
                 }
                 if (yol.startsWith("/gelen/")) {
                     Gelen g = gelenler.get(Integer.parseInt(yol.substring(7)));
@@ -425,6 +442,35 @@ public class MainActivity extends Activity {
                         .build();
                 pm.print("NSR Panel", web.createPrintDocumentAdapter("NSR Panel"), a);
             });
+        }
+
+        // ---- yerel ağ ----
+        /** Sayfa yeni açıldı: eski sayfadan kalan bağlantılar kapanır. → {"ad": "Xiaomi 14", "ipler": [["wlan0", "192.168.1.5"]]} */
+        @JavascriptInterface public String agBilgi() {
+            if (!guvenliSayfa) return "{}";
+            StringBuilder b = new StringBuilder("{\"ad\":" + js((Build.MODEL.toLowerCase(Locale.ROOT).startsWith(Build.MANUFACTURER.toLowerCase(Locale.ROOT)) ? "" : Build.MANUFACTURER + " ") + Build.MODEL) + ",\"ipler\":[");
+            boolean ilk = true;
+            try {
+                for (java.net.NetworkInterface n : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                    if (!n.isUp() || n.isLoopback() || n.isPointToPoint() || n.getName().matches("(rmnet|ccmni|tun|ppp|dummy|clat|v4-).*")) continue;
+                    for (java.net.InetAddress a : java.util.Collections.list(n.getInetAddresses())) {
+                        if (!(a instanceof java.net.Inet4Address) || !Ag.yerel(a)) continue;
+                        b.append(ilk ? "" : ",").append("[").append(js(n.getName())).append(",").append(js(a.getHostAddress())).append("]");
+                        ilk = false;
+                    }
+                }
+            } catch (Exception ignored) { }
+            return b.append("]}").toString();
+        }
+        @JavascriptInterface public String agAc() { return guvenliSayfa ? ag.ac(Ag.KAPI) : "yok"; }
+        @JavascriptInterface public void agKapat() { if (guvenliSayfa) { ag.kapat(); agGelen.clear(); } }
+        @JavascriptInterface public int agBaglan(String ip) { return guvenliSayfa && ip != null ? ag.baglan(ip, Ag.KAPI) : 0; }
+        @JavascriptInterface public boolean agGonder(int c, String b64) { return guvenliSayfa && b64 != null && ag.gonder(c, Base64.decode(b64, Base64.NO_WRAP)); }
+        @JavascriptInterface public void agIzin(int c) { if (guvenliSayfa) ag.izin(c); }
+        @JavascriptInterface public void agKes(int c) { if (guvenliSayfa) ag.kes(c); }
+        /** Merkez telefonun ekranı bağlı cihaz varken kapanmasın */
+        @JavascriptInterface public void ekranAcik(boolean e) {
+            if (guvenliSayfa) ui.post(() -> { if (e) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
         }
 
         @JavascriptInterface public String kayitOku() {
