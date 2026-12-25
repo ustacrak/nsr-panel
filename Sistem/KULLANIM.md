@@ -1,0 +1,90 @@
+# NSR Panel: kullanım
+
+| Klasördeki | Ne işe yarar |
+|---|---|
+| `NSR Panel.html` | Panel. Çift tıkla, açılır. |
+| `Dosyalar` | **Gelen**: panele vereceklerin (öğrenci Excel'i, taranmış PDF). **Giden**: panelin hazırladıkları (Excel, PDF, Okulizyon dosyası). |
+| `Sistem` | Kayıtlar. Girmene gerek yok. |
+
+Klasörün tamamını birlikte taşı. İçinde öğrenci adları vardır, herkese açık yere koyma.
+
+## Açılış
+1. Zip geldiyse önce **klasöre çıkar**. Masaüstü'nde kendi klasörü içinde dursun.
+2. `NSR Panel.html` dosyasını **Chrome ya da Edge** ile aç, **Klasörü seç**'e bas, bu klasörü seç, tarayıcı sorunca **İzin ver**'e bas (seçili gelen düğme "İzin Verme"dir, dikkat).
+3. Sonraki açılışlarda yalnız **Başla** → **İzin ver**. Her değişiklik klasöre kendiliğinden kaydedilir.
+
+**Firefox ve Safari** klasöre yazamaz: bilgiler o tarayıcıda saklanır. **Klasörü oku** ile Gelen klasöründekiler alınır, hazırlanan dosyalar İndirilenler'e iner. Bilgisayar değiştirmeden önce **Kayıt dosyasını indir**, inen dosyayı `Sistem/Kayit` içine koy.
+
+## Öğrenci listesi
+e-Okul'dan sınıf listelerini Excel olarak indir (`OOG01001R020…XLS`), olduğu gibi `Dosyalar/Gelen` içine koy. Hepsi birlikte okunur. Yeni liste gelince eskisini sil. e-Okul yoksa `ogrenci-listesi.xlsx` dosyasını doldur.
+
+## Sınav
+1. **Salonlar**: bir salon çiz, **Çoğalt** ile diğerlerini oluştur.
+2. **Yeni sınav** → tür, gün, şubeler, oturma kuralı → **Yerleştir**. Panel eski sınavlara bakar, herkesi daha önce oturmadığı yere koyar; bu yüzden eski sınavları silme.
+3. **Yazdır**: salon krokisi, şube listesi, optik form. Altta beş tasarımdan birini seç; hepsi renksiz yazıcıda da okunur. Yazdırırken ölçek **%100** olsun, "sayfaya sığdır" seçme.
+
+| Oturma kuralı | Ne yapar |
+|---|---|
+| Bütün şubeler karışsın | Hepsi aynı salonlarda karışır. |
+| Seçtiğim sınıflar ayrı, diğerleri karışsın | Örneğin 12'ler 12'lerle, kalanlar karışık. |
+| Her sınıf kendi arasında karışsın | Her salonda tek sınıf düzeyi. |
+| Yan yana farklı sınıflar otursun | 9'un yanına 10, 11 ya da 12. |
+
+Bu dördünde aynı şubeden olanlar yan yana gelmez.
+
+## Yoklama
+1. Gözetmen, krokide gelmeyenin **yok** kutusunu karalar, bitince alttaki kutuyu da işaretler.
+2. **Tara** → **Kamerayı aç**, kâğıdı göster. Panel sınavı ve salonu QR'dan anlar, kendisi çeker. PDF ya da fotoğraf da yüklenir; `Dosyalar/Gelen` içine konan PDF kendiliğinden okunur.
+3. Sınav → **Yoklama ve optik**: kim girdi, kim girmedi. Emin olamadıklarını "Bakılacak" diye ayırır; elle düzeltirsin.
+
+Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
+
+## Optik ve Okulizyon
+1. **Yazdır → Optik formlar**: her öğrencinin adı basılı form. Soru sayısı sınavı düzenlerken değişir (TYT, AYT, YDT, LGS hazır).
+2. Formları **Tara** ile okut, sonra **Eksik yoklaması**'na bak.
+3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**.
+
+### Okuma hatasını düzeltme
+Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıttaki satırı görür, doğru şıkka dokunursun. Öğrenci numarası, kitapçık, T.C., sınıf/şube, alan, oturum da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.
+
+### Yayınevinin kendi optiği
+**ProNET YKS-1** hazır gelir, tanıtman gerekmez. Başka bir form için bir kez:
+1. **Tara** → kamerayı aç, ilk formu göster (dolu olabilir), **Bu formu tanıt**'a bas.
+2. Panel kâğıdı düzleştirir, bölümleri kendisi bulur ve ne olduklarını tahmin eder. Yanlış ya da **?** olan kutuya dokun, ne olduğunu seç: Numara, İsim, Kitapçık, Ders, T.C., Sınıf, Şube, Alan, Oturum, Grup no, Kullanma. Soru sayısı yanlışsa **Sayı yanlış**, bulunamayan bölüm varsa **Eksik bölüm ekle**. Sonra **Doğru, devam**.
+3. Sonunda okuduğunu gösterir. Doğruysa forma ad verip kaydet. **paylaş** ile form tanımını başka cihaza verebilirsin.
+
+### Art arda tarama
+1. **Tara** → **Kamerayı aç**. Kâğıtları önünden geçir, düğmeye basma. Tek kare yetmezse panel aynı kâğıdın farklı karelerini birleştirir.
+2. Tik beklemeden sıradakine geçebilirsin: önceki kâğıdın kareleri arkada okunur, bulunan öğrenciye yazılır. Sol üstte kaç kâğıt okunduğu ve arkada kaç kâğıt kaldığı yazar. Yeşil ✓ tamam, turuncu ✓ kaydedildi ama bakılacak soru var.
+3. Sınavı panel kendisi bulur; bulamazsa bir kez sorar, bekleyen kâğıtlar cevabından sonra yerleşir.
+4. Bitince **Eksik yoklaması**: optiği okunmayan öğrenciler salon salon çıkar, **Girmedi** ya da **Girdi** dersin. Sahibi bulunamayan kâğıdı oradan öğrenciye bağlarsın.
+
+Bir öğrencinin başka cevaplı ikinci kâğıdı gelirse panel üstüne yazmaz, kimin olduğunu sorar. Kâğıt yan, ters, elde ya da deste üstünde durabilir; formun tamamı görünsün, harfleri seçilecek kadar yakın olsun. Karanlıkta **Işık** düğmesini aç (telefon destekliyorsa).
+
+Okulun kendi optik okuyucusunun `.txt` dosyası da **Optik okuyucu dosyası yükle** ile alınır.
+
+## Telefon uygulaması ve cihazları eşitleme
+`NSR-Panel.apk` aynı paneldir. Telefon ve bilgisayarlar aynı Wi-Fi'daysa kayıtları kendiliğinden eşitler, dosya taşımak gerekmez.
+
+**Bir kez kurulur:**
+1. Telefonda NSR Panel uygulaması: **Ayarlar** → **Cihazlar** → **Eşitlemeyi aç**. Ekranda bir kod çıkar.
+2. Bilgisayarda NSR Panel: **Ayarlar** → **Cihazlar**, kodu yaz, **Bağlan**.
+3. Başka bilgisayar ya da telefon için telefonda **Yeni cihaz ekle**.
+
+İki cihazda da kayıt varsa panel sorar: **Birleştir** ya da telefondakini al (bilgisayardaki önce yedek dosyası olarak iner). Emin değilsen önce Ayarlar → **Yedek indir**.
+
+**Sonrası kendiliğinden:**
+- Telefonda okunan yoklama ve optik bilgisayara, bilgisayarda yaptığın değişiklik telefona geçer. Bağlantı kopsa da ikisi çalışır, yeniden bağlanınca farklar birleşir.
+- Telefon kâğıt tararken kareleri bağlı bilgisayarlar da okur. Sayaçta "1 cihaz yardım ediyor" yazar.
+
+**Bilmen gerekenler:**
+- Telefon uygulaması açık ve ekranda olmalı; bilgisayarlar birbirine telefon üzerinden bağlanır. Yalnız bilgisayarlar arasında eşitleme yoktur.
+- Kayıtlar internete çıkmaz, cihazlar arasında şifreli gider. Kodu yalnız kendi cihazına yaz: bağlanan cihaz bütün kaydı görür ve değiştirebilir.
+- Her cihazda aynı sürüm olsun.
+- Dosyayla taşımak hâlâ olur: telefonda **PDF paylaş**, bilgisayarda Ayarlar → **Yedek indir**.
+
+## Sorun olursa
+- **Klasöre kaydedilmiyor**: üstteki düğmeye bas. Panel zip'in içinden ya da doğrudan Masaüstü'nden açıldıysa klasöre taşı.
+- **Kâğıt okunmuyor**: dört köşedeki siyah kareler ve QR karede olsun, üstüne gölge düşmesin.
+- **Bilgisayar değişti**: klasörün tamamını kopyala.
+- **Cihazlar bağlanmıyor**: ikisi aynı Wi-Fi'da ve telefonda uygulama açık mı bak. Okul ağı cihazları birbirinden ayırıyorsa telefonun kişisel erişim noktasını (hotspot) aç, bilgisayarı ona bağla, telefonda **Yeni cihaz ekle**'ye basıp çıkan kodu yaz.

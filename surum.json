@@ -1,0 +1,18 @@
+{
+ "surum": "1.6.0",
+ "not": "Optik okuma baştan yazıldı: kâğıt yan, elde, kıvrık ya da deste üstündeyken de okunur; kayık okuma kaydedilmez, yeniden göstermen istenir",
+ "dosyalar": [
+  {
+   "yol": "NSR Panel.html",
+   "sha256": "4fc57fed5a3033d4b72b13e673283db31f5acb3a8f0afa27887484ac34590cf9"
+  },
+  {
+   "yol": "Sistem/KULLANIM.md",
+   "sha256": "f3f8e1136d4bbe39808c13843cbd28327e4bfef1f76a542fbbd0105e47a100bd"
+  },
+  {
+   "yol": "Sistem/surum.json",
+   "sha256": "41f40d74305ae36a7dc92e7dd87c94397d9d7930c6e2908959a9f270dac00647"
+  }
+ ]
+}
