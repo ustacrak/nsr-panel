@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import '../src/sablon.js';
 import '../src/bolge.js';
+import '../src/oturt.js';
 import '../src/kilit.js';
 const S = globalThis.Sablon, gri = (f) => ({ g: new Uint8Array(readFileSync(f.ham)), w: f.w, h: f.h });
 console.log(JSON.stringify(JSON.parse(readFileSync(process.argv[2], 'utf8')).map((f) => {
@@ -16,10 +17,10 @@ console.log(JSON.stringify(JSON.parse(readFileSync(process.argv[2], 'utf8')).map
   // Kullanıcının daireleri elle oturtması: temiz taramadaki doğru yer, bu fotoğrafa taşınır
   if (f.dogru && alanlar.some((a) => a.elle)) {
     const T = S.yukle({ alanlar: f.dogru.alanlar }, S.hazirla(gri(f.dogru.ref))), k = globalThis.Kilit.kilitle(T, { g: ref.g, w: ref.w, h: ref.h });
-    alanlar.forEach((a, i) => { if (!a.elle) return; const g = f.dogru.alanlar[i], y = k.yer[i]; [a.x0, a.y0] = S.H(k.m, ...y[0]); [a.x1, a.y1] = S.H(k.m, ...y[y.length - 1]); a.rw = g.rw; a.rh = g.rh; });
+    alanlar.forEach((a, i) => { if (!a.elle) return; const g = f.dogru.alanlar[i], N = globalThis.Oturt.nokta(k.yer); [a.x0, a.y0] = N(...S.merkez(g, 0, 0)); [a.x1, a.y1] = N(...S.merkez(g, g.satir - 1, g.sutun - 1)); a.rw = g.rw; a.rh = g.rh; });
   }
   if (alanlar.some((a) => !a)) return { hata: 'ızgara yok', alanlar, w: ref.w, h: ref.h };
   const F = S.yukle({ alanlar }, ref), kendi = f.kendi ? globalThis.Kilit.karar(F, globalThis.Kilit.kendisi(F)) : null;
   return { kendi, w: ref.w, h: ref.h, alanlar, merkez: alanlar.map((a) => Array.from({ length: a.satir }, (_, i) => Array.from({ length: a.sutun }, (_, j) => S.merkez(a, i, j)))),
-    fotolar: (f.fotolar || []).map((x) => { const t = performance.now(); try { const k = globalThis.Kilit.kilitle(F, gri(x)), ms = performance.now() - t; if (k.neden) return { hata: k.neden + ' ' + [k.puan, k.oran, k.pay, k.dis, k.oranB, k.uc].map((v) => (v && v.toFixed ? v.toFixed(2) : v)), ms }; const r = globalThis.Kilit.karar(F, k); return { ...r, guven: k.oranB, ms }; } catch (e) { return { hata: e.kod || String(e.stack), ms: performance.now() - t }; } }) };
+    fotolar: (f.fotolar || []).map((x) => { const t = performance.now(); try { const k = globalThis.Kilit.kilitle(F, gri(x)), ms = performance.now() - t; if (k.neden) return { hata: k.neden + ' ' + [k.puan, k.oran, k.pay, k.dis, k.oranB, k.uc].map((v) => (v && v.toFixed ? v.toFixed(2) : v)), ms }; const r = globalThis.Kilit.karar(F, k); return { ...r, ms }; } catch (e) { return { hata: e.kod || String(e.stack), ms: performance.now() - t }; } }) };
 })));

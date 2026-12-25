@@ -220,7 +220,7 @@
     const a = sade(kr.ad || ''), yaz = a.length > 3;
     const uzak = (o) => { const b = sade(o.ad), p = b.split(' '), t = [p[p.length - 1]].concat(p.slice(0, -1)).join(' '); return Math.min(...[b, t].flatMap((x) => [fark(a, x), fark(a, x.slice(0, Math.max(a.length, 6)))])); }; // "Soyadı Adı" sırası, formda yeri yetmeyip kesilmiş ad
     const benzer = (o) => uzak(o) <= Math.max(2, a.length * 0.3);
-    const sinif = (o) => { const m = /^(\d+)\D*(.*)$/.exec(o.sube || ''); return !!m && (!kr.sinif || m[1] === kr.sinif) && (!kr.sube || m[2] === kr.sube); };
+    const sinif = (o) => { const m = /^(\d+)[^\p{L}\d]*(.*)$/u.exec(o.sube || ''); return !!m && (!kr.sinif || m[1] === kr.sinif) && (!kr.sube || m[2] === kr.sube); };
     const bul = (no) => (no ? ogrenciler.find((o) => o.no === no) : null), net = bul(kr.no), silik = kr.noIz !== kr.no ? bul(kr.noIz) : null;
     if (yaz) for (const o of [net, silik]) if (o && benzer(o)) return { og: o, uyari: '' };
     if (net && kr.noKesin !== false) return { og: net, uyari: yaz ? 'Numara ' + net.ad + ' adına kayıtlı ama formda "' + kr.ad + '" yazıyor' : '' };
@@ -229,6 +229,7 @@
       if (s[0] && s[0][0] <= Math.max(1.5, a.length * 0.2) && (!s[1] || s[1][0] > s[0][0])) return { og: s[0][1], uyari: kr.no ? 'Numara (' + kr.no + ') tutmuyor, isimden bulundu' : 'Numara yok, isimden bulundu' };
     }
     if (net && kr.noGor && !silik) return { og: net, uyari: 'Numarada silik işaret var, ' + kr.no + ' okundu' };
+    if (silik && kr.noGor && kr.sinif) { const u = [net, silik].filter((o) => o && sinif(o)); if (u.length === 1) return { og: u[0], uyari: 'Numarada silik işaret var, ' + u[0].no + ' okundu' }; }
     // hanelerden biri görünmüyor ya da çift: tek aday varsa ve sınıfı tutuyorsa
     const k = kr.noIz || '';
     if (/[ ?]/.test(k) && k.replace(/[ ?]/g, '').length >= 2 && kr.sinif && kr.sube) { const re = new RegExp('^' + k.replace(/[ ?]/g, '\\d') + '$'), u = ogrenciler.filter((o) => re.test(o.no) && sinif(o)); if (u.length === 1) return { og: u[0], uyari: 'Numaranın bir hanesi okunamadı, sınıfından bulundu' }; }

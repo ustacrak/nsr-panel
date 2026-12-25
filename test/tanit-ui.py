@@ -61,8 +61,8 @@ with sync_playwright() as p:
     k('Okulizyon formunun bölümleri bu formdan geldi', pg.evaluate("NSR.veri().oturumlar[0].sinavlar[0].form.bolumler.map((b) => b.ad + b.soru).join()") == 'Türkçe40,Sosyal40,Matematik40,Fen40')
     veri = pg.evaluate('JSON.stringify(NSR.veri())'); (C / 'okul2.json').write_text(veri); k('form tanımı küçük (< 400 KB)', len(json.dumps(json.loads(veri)['sablonlar'])) < 400_000, len(json.dumps(json.loads(veri)['sablonlar'])))
     b.close()
-    # kamera: art arda üç form, her biri 4 sn
-    for n, i in enumerate((4, 5, 6)): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', C / f'f{i}.jpg', '-t', '4', '-r', '8', '-vf', 'scale=1440:1920,format=yuvj420p', '-q:v', '4', C / f'k{n}.mjpeg'], check=True)
+    # kamera: art arda üç form, her biri 4 sn (sahte kamera mjpeg'i 30 kare/sn oynatır)
+    for n, i in enumerate((4, 5, 6)): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', C / f'f{i}.jpg', '-t', '4', '-r', '30', '-vf', 'scale=1440:1920,format=yuvj420p', '-q:v', '4', C / f'k{n}.mjpeg'], check=True)
     (C / 'k.mjpeg').write_bytes(b''.join((C / f'k{n}.mjpeg').read_bytes() for n in range(3)))
     b = p.chromium.launch(headless=True, executable_path=sorted(Path.home().glob('.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell'))[-1], args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', f'--use-file-for-fake-video-capture={C / "k.mjpeg"}'])
     pg = ac(b, viewport={'width': 412, 'height': 900}, device_scale_factor=2, is_mobile=True, has_touch=True, permissions=['camera'])

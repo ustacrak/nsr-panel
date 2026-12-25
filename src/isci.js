@@ -1,6 +1,6 @@
 /* Okuma işçisi: kamera karelerini ayrı iş parçacığında okur, görüntü donmaz. Kaynağı sayfadaki "kod-okuma" ve "kod-qr" betikleridir.
    Birkaç işçi aynı anda çalışır (akis.js). İşçi açılamazsa (IsciKur) aynı kod ana iş parçacığında çalışır.
-   gelen: {tur: 'form', sablon, ref} | {tur: 'formlar', idler} | {tur: 'kare', r: gri {g, w, h}, once: 'form'|'qr', yalniz} | {tur: 'oku', is} | {tur: 'incele', resim (gri)} | {tur: 'paketle', r, kalite}
+   gelen: {tur: 'form', sablon, ref} | {tur: 'formlar', idler} | {tur: 'kare', r: gri {g, w, h}, once: 'form'|'qr', yalniz, tek} | {tur: 'oku', is} | {tur: 'incele', resim (gri)} | {tur: 'paketle', r, kalite}
    Başka cihaza yardım (ag.js): kare 'jpeg' olarak gelir, sikistir verilirse yanıttaki resimler de JPEG döner.
    giden: {tip: 'form', id, g: Kilit gözlemi} | {tip: 'qr', kod, kose} | {tip: 'okuma', okuma, duz} | {tip: 'bolge', im, bolumler: [alan], r} | {tip: 'hata', kod, ileti, puan} */
 (function () {
@@ -9,16 +9,29 @@
   const DUZ = [1240, 1754];
   function kur(gonder) {
     const F = new Map(); let son = null;
-    // Tanınan formlardan hangisi: en çok benzeyenden başlayarak yerleştirilir
-    function form(r) {
-      const l = [...F].map(([id, f]) => ({ id, f, yer: S.ilkYer(f, r) })).filter((x) => x.yer.length && x.yer[0].puan > 0.2).sort((a, b) => b.yer[0].puan - a.yer[0].puan);
-      let en = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: l.length ? l[0].yer[0].puan : 0 };
-      for (const x of l.slice(0, 3)) {
-        const g = L.kilitle(x.f, r, x.yer);
-        if (!g.neden) return { tip: 'form', id: x.id, g };
-        if (en.kod !== 'KAYIK') en = { tip: 'hata', kod: g.neden, ileti: '', puan: x.yer[0].puan };
+    let iz = null, iyi = 0; // son okunan formun yeri: sıradaki karede kâğıt büyük olasılıkla oradadır. iyi: bu ışıkta ulaşılan uyum
+    // Tanınan formlardan hangisi: önce son görülen yer, tutmazsa ya da gevşek oturduysa baştan arama. esik: eldeki resim daha netse resim çıkarılmaz.
+    // tek: arkası gelmeyecek fotoğraf; acele edilmez, bütün varsayımlar denenir
+    function form(r, esik, tek) {
+      if (tek) iz = null;
+      const ver = (id, g) => {
+        iz = { id, w: r.w, yer: g.yer }; iyi = Math.max(iyi * 0.997, g.uyum); son = null; sonIm = g.im;
+        g.im = g.keskin * g.uyum * g.blok.reduce((t, v) => t + v, 0) > (esik || 0) ? sonIm() : null; return { tip: 'form', id, g };
+      };
+      let en = null, red = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: 0 };
+      if (iz && F.has(iz.id) && iz.w === r.w) { const g = L.kilitle(F.get(iz.id), r, { onceki: [iz.yer], yalniz: true }); if (!g.neden) { if (g.uyum > iyi * 0.93) return ver(iz.id, g); en = [iz.id, g]; } }
+      if (iz && F.has(iz.id) && iz.w === r.w) { // kâğıt değişti ama telefon yerinde: aynı yön ve boyda ara
+        const f = F.get(iz.id), g = L.kilitle(f, r, { aday: globalThis.Oturt.adaylar(f, r, iz.yer), hak: 1 });
+        if (!g.neden) { if (!en || g.uyum > en[1].uyum) en = [iz.id, g]; }
+        if (en) return ver(...en);
       }
-      return en;
+      const l = [...F].map(([id, f]) => ({ id, f, aday: globalThis.Oturt.adaylar(f, r) })).filter((x) => x.aday.length).sort((a, b) => b.aday[0].puan - a.aday[0].puan);
+      for (const x of l.slice(0, 2)) {
+        const g = L.kilitle(x.f, r, { aday: x.aday, hak: tek ? 0 : 3 });
+        if (!g.neden) { if (!en || g.uyum > en[1].uyum) en = [x.id, g]; if (g.zayif > globalThis.Oturt.SAGLAM) break; continue; }
+        if (g.puan > red.puan) red = { tip: 'hata', kod: g.neden, ileti: '', puan: g.puan };
+      }
+      return en ? ver(...en) : red;
     }
     function qr(r) {
       try {
@@ -27,7 +40,7 @@
         return { tip: 'qr', kod: k.kod, kose: [[0, 0], [K.EN, 0], [K.EN, K.BOY], [0, K.BOY]].map(([x, y]) => k.yer(x, y)) };
       } catch (e) { return { tip: 'hata', kod: e.kod || 'HATA', ileti: String(e.message || e) }; }
     }
-    const tasi = (x) => (x.tip === 'form' ? [x.g.im.g.buffer, ...x.g.net.map((v) => v.buffer), ...x.g.halka.map((v) => v.buffer)] : []);
+    const tasi = (x) => (x.tip === 'form' ? [...(x.g.im ? [x.g.im.g.buffer] : []), ...x.g.net.map((v) => v.buffer), ...x.g.halka.map((v) => v.buffer)] : []);
     // ---------- ağdan gelen ve ağa giden resim ----------
     async function gri(jpeg) {
       const b = await createImageBitmap(new Blob([jpeg], { type: 'image/jpeg' })), c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close();
@@ -39,16 +52,14 @@
     let sonIm = null; const paketIm = async (im) => ({ w: im.w, h: im.h, jpeg: await jpegYap(rgba(im), im.w, im.h, 0.75) });
     async function agli(m) {
       if (m.tur === 'paketle') { gonder({ tip: 'paket', jpeg: await jpegYap(rgba(m.r), m.r.w, m.r.h, m.kalite) }); return; }
-      if (m.tur === 'im') { gonder({ tip: 'im', im: sonIm && await paketIm(sonIm) }); return; }
       if (m.tur === 'kare') m.r = await gri(m.jpeg);
       let x = null; isle(m, (y) => { x = y; });
-      if (x.tip === 'form') { const g = x.g, im = g.keskin * g.blok.reduce((t, v) => t + v, 0) > (m.esik || 0) ? await paketIm(g.im) : null; sonIm = g.im; // eldeki resim daha netse yollama
-        x = { tip: 'form', id: x.id, g: { net: g.net, halka: g.halka, blok: g.blok, keskin: g.keskin, im } }; }
+      if (x.tip === 'form') { const g = x.g; x = { tip: 'form', id: x.id, g: { net: g.net, halka: g.halka, blok: g.blok, keskin: g.keskin, uyum: g.uyum, zayif: g.zayif, kose: g.kose, im: g.im && await paketIm(g.im) } }; }
       else if (x.tip === 'okuma') { const d = x.duz.data; x.duz = { w: x.duz.w, h: x.duz.h, jpeg: await jpegYap(d instanceof Uint8ClampedArray ? d : new Uint8ClampedArray(d.buffer, d.byteOffset, d.length), x.duz.w, x.duz.h, 0.82) }; }
       gonder(x);
     }
     return (m) => {
-      if (m.jpeg || m.sikistir || m.tur === 'paketle') agli(m).catch((e) => gonder({ tip: 'hata', kod: 'YOK', ileti: String(e.message || e) })); else isle(m, gonder);
+      if (m.tur === 'im') { const im = sonIm && sonIm(); if (m.sikistir && im) paketIm(im).then((i) => gonder({ tip: 'im', im: i })); else gonder({ tip: 'im', im }); } else if (m.jpeg || m.sikistir || m.tur === 'paketle') agli(m).catch((e) => gonder({ tip: 'hata', kod: 'YOK', ileti: String(e.message || e) })); else isle(m, gonder);
     };
     function isle(m, gonder) {
       try {
@@ -60,11 +71,11 @@
           son = null;
           let x = null;
           for (const t of m.yalniz ? [m.once] : m.once === 'qr' ? ['qr', 'form'] : ['form', 'qr']) {
-            const y = t === 'qr' ? qr(m.r) : form(m.r);
+            const y = t === 'qr' ? qr(m.r) : form(m.r, m.esik, m.tek);
             if (y.tip !== 'hata') { x = y; break; }
             // tanıdığı form ama bulanık: karekod aramaya vakit harcama, sıradaki kareye geç
             if (!x || y.kod === 'KAYIK' || y.kod === 'KOSE_YOK') x = y;
-            if (t === 'form' && y.kod === 'KAYIK' && y.puan > 0.5) break;
+            if (t === 'form' && y.kod === 'KAYIK') break;
           }
           gonder(x, tasi(x));
         } else if (m.tur === 'oku') {

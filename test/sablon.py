@@ -80,7 +80,7 @@ for ad, (im, alan) in formlar.items():
         t = T.setdefault(s, [0] * 6); t[0] += 1; t[5] += o['ms']
         if o.get('hata'): print('  ', ad, s, o['hata'][:200]); continue
         t[1] += 1; a, b = ''.join(d['c'].values()), ''.join(o['cevaplar']); f = [(i, x, y) for i, (x, y) in enumerate(zip(a, b)) if x != y]; t[2] += len(a); t[3] += len(f); t[4] += o['supheli']
-        if f: print('  ', ad, s, 'yanlış', f[:6], 'güven %.3f' % o['guven'])
+        if f: print('  ', ad, s, 'yanlış', f[:6], sum(x != ' ' for x in f))
         if (d['no'] and o['no'] != d['no']) or o['kitapcik'] != d['k'] or o['ad'] != d['ad']: t[3] += 1; print('  ', ad, s, 'kimlik', d['no'], o['no'], d['k'], o['kitapcik'], '|', d['ad'], '|', o['ad'])
     for s, t in T.items():
         print(f"{ad}{' · bölümleri kendi buldu' if oto else ''} · {s}: okunan {t[1]}/{t[0]} · cevap {t[2]} · yanlış {t[3]} · bakılacak {t[4]} · {t[5] / t[0]:.0f} ms"); kotu += s != 'zor' and (t[1] < t[0] or t[3] > t[2] * .003)

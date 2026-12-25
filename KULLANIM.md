@@ -59,7 +59,7 @@ Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama
 3. Sınavı panel kendisi bulur; bulamazsa bir kez sorar, bekleyen kâğıtlar cevabından sonra yerleşir.
 4. Bitince **Eksik yoklaması**: optiği okunmayan öğrenciler salon salon çıkar, **Girmedi** ya da **Girdi** dersin. Sahibi bulunamayan kâğıdı oradan öğrenciye bağlarsın.
 
-Bir öğrencinin başka cevaplı ikinci kâğıdı gelirse panel üstüne yazmaz, kimin olduğunu sorar. Kâğıdı düz tut; karanlıkta **Işık** düğmesini aç (telefon destekliyorsa).
+Bir öğrencinin başka cevaplı ikinci kâğıdı gelirse panel üstüne yazmaz, kimin olduğunu sorar. Kâğıt yan, ters, elde ya da deste üstünde durabilir; formun tamamı görünsün, harfleri seçilecek kadar yakın olsun. Karanlıkta **Işık** düğmesini aç (telefon destekliyorsa).
 
 Okulun kendi optik okuyucusunun `.txt` dosyası da **Optik okuyucu dosyası yükle** ile alınır.
 

@@ -44,7 +44,8 @@ mobil/derle.sh                      # Android uygulaması (Gradle'sız)
 | `src/motor.js` | Yerleştirme, Excel satırlarını anlama |
 | `src/kagit.js` | Basılan kâğıdın milimetrik düzeni (basan da okuyan da bunu kullanır) |
 | `src/okuyucu.js` | Fotoğraftan QR, işaret, kutu ve şık okuma |
-| `src/sablon.js`, `src/tanit.js` | Yayınevi formunu tanıtma, hizalama ve okuma |
+| `src/sablon.js`, `src/tanit.js` | Yayınevi formunu tanıtma |
+| `src/oturt.js`, `src/kilit.js` | Formu fotoğrafa oturtma (basılı desene bakar, kâğıdın kenarına değil) ve okuma |
 | `src/esit.js`, `src/ag.js` | Cihazlar arası eşitleme: birleştirme kuralı; bağlantı, şifreleme, okuma yardımı |
 | `src/katilim.js` | Kim girdi, optik dosyası |
 | `src/depo.js` | Kayıt: tarayıcı deposu + klasör |

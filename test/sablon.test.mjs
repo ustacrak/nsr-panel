@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/motor.js';
 import '../src/sablon.js';
+import '../src/oturt.js';
 import '../src/kilit.js';
 import '../src/hazir.js';
 const S = globalThis.Sablon;
@@ -54,3 +55,26 @@ test('altı kareden taşan kâğıtta ya doğru okunur ya reddedilir; satır kay
   for (const d of [60, 140, 230, 320]) { const g = L.kilitle(F, foto(im, [[150, 60 + d], [1350, 60 + d], [1350, 1760 + d], [150, 1760 + d]])); if (g.neden) continue; const o = L.karar(F, g), s = new Set(o.suph.map(String)); [...o.cevaplar[0]].forEach((c, i) => assert.ok(c === 'ABCDE'[(i * 3 + 1) % 5] || s.has('0,' + i), d + ' ' + i + c)); }
 });
 test('dosyada olmayan formda uydurma okuma yok', () => { const g = L.kilitle(F, sayfa([[1, 1]])); assert.ok(g.neden); });
+
+// Elde, üst üste deste, ahşap masa, telefon yan, kâğıt kıvrık: kenar aranırsa yanlış kâğıdın kenarı bulunur
+const ELDE = (im, alt, tohum) => {
+  const W = 1280, H = 720, g = new Uint8Array(W * H); let t = tohum; const rast = () => (t = (t * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g[y * W + x] = 95 + 30 * Math.sin(x / 7 + Math.sin(y / 60) * 2) + 25 * (Math.floor(x / 190) % 2);
+  const koy = (k, dx, dy, aci, s, egri) => { const c = Math.cos(aci) * s, q = Math.sin(aci) * s; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = x - W / 2 - dx, Y = y - H / 2 - dy; let u = (c * X + q * Y) / (s * s) + k.w / 2, v = (-q * X + c * Y) / (s * s) + k.h / 2; u += egri * Math.sin(v / k.h * Math.PI) * 22; v += egri * Math.sin(u / k.w * Math.PI) * 14;
+    const a = Math.floor(u), b = Math.floor(v); if (a < 0 || b < 0 || a >= k.w - 1 || b >= k.h - 1) continue; const p = u - a, r = v - b, i = b * k.w + a; g[y * W + x] = (k.g[i] * (1 - p) + k.g[i + 1] * p) * (1 - r) + (k.g[i + k.w] * (1 - p) + k.g[i + k.w + 1] * p) * r; } };
+  koy(alt, 34, -14, -Math.PI / 2 + 0.05, 0.42, 0); koy(im, 6, 5, -Math.PI / 2 - 0.03, 0.42, 1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, el = Math.hypot((x - 1010) / 90, (y - 600) / 60) < 1 ? 120 : g[i]; g[i] = Math.max(0, Math.min(255, el * (0.72 + 0.25 * x / W) + (rast() - 0.5) * 14)); }
+  return { g, w: W, h: H };
+};
+test('elde, yan duran, kıvrık kâğıt deste üstünden okunur; alttaki kâğıt karışmaz', () => {
+  const r = ELDE(doldur(kisi(4152, 0)), doldur(kisi(286, 2)), 7), g = L.kilitle(F, r); assert.ok(!g.neden, g.neden);
+  const o = L.karar(F, g), s = new Set(o.suph.map(String)); assert.deepEqual([o.no, o.tc, o.sinif, o.alan, o.kitapcik], ['4152', '10000000146', '12', 'SAY', 'C']);
+  [...o.cevaplar[0]].forEach((c, i) => assert.ok(c === 'ABCDE'[(i * 3) % 5] || s.has('0,' + i), i + ' ' + c));
+  const iz = L.kilitle(F, ELDE(doldur(kisi(286, 2)), doldur(kisi(4152, 0)), 9), { onceki: [g.yer], yalniz: true }); // sıradaki kâğıt aynı yerde: baştan aranmaz
+  assert.ok(!iz.neden, iz.neden); assert.equal(L.karar(F, iz).no, '286'); assert.ok(L.ayniMi(g, iz) < 0.4);
+});
+test('silik işaretli numara sınıf ve şubeden seçilir, çelişkide uydurulmaz', async () => {
+  globalThis.NSR = { veri: () => ({}) }; await import('../src/tanit.js'); const T = globalThis.Tanit, l = [{ no: '707', ad: 'Ali Veli', sube: '10/K' }, { no: '70', ad: 'Can Su', sube: '9/A' }], kr = { no: '70', noIz: '707', noGor: true, noKesin: false, ad: '', sinif: '10', sube: 'K' };
+  assert.equal(T.ogrenciBul(l, kr).og.no, '707'); assert.equal(T.ogrenciBul(l, { ...kr, sinif: '9', sube: 'A' }).og.no, '70'); assert.equal(T.ogrenciBul(l, { ...kr, sinif: '12' }).og, null);
+});

@@ -32,6 +32,7 @@ with sync_playwright() as p:
             if tur == 'kopan' and pc and len(d) >= 4: pc.close(); pc = None; print('  bilgisayar', len(d), 'kâğıttan sonra kapandı')
             if len(d) == 12: hepsi = round(time.time() - t0, 1); break
             tel.wait_for_timeout(200)
+        if not hepsi: n = tel.evaluate(OKU); print('  tutmayan', {i: [(b, q, d, c, [b, q] in n[o['no']]['q']) for b, (x, y) in enumerate(zip(dogru[i], n[o['no']]['c'])) for q, (d, c) in enumerate(zip(x, y)) if d != c][:8] if o['no'] in n else 'yok' for i, o in enumerate(og) if n.get(o['no'], {}).get('c') != dogru[i]})  # (ders, soru, doğru, okunan, uyarılı mı)
         say = tel.evaluate('Tara._havuz().say'); print(tur, '· 12 kâğıt:', hepsi, 'sn · kareler', say, '· sayaç:', tel.inner_text(T('sayac')), '· gelen/giden KB', tel.evaluate('[Math.round(__ag.gelen / 1024), Math.round(__ag.giden / 1024)]')); sonuc[tur] = (hepsi, say)
         if tur == 'yardimli':
             tel.screenshot(path=C / 'yardimli.png'); k('sayaç yardım eden cihazı gösteriyor', '1 cihaz yardım ediyor' in tel.inner_text(T('sayac'))); pc.wait_for_timeout(1500); n = pc.evaluate(OKU); k('okunan 12 optik bilgisayara da kendiliğinden geçti', all(n.get(o['no'], {}).get('c') == dogru[i] for i, o in enumerate(og)), len(n))

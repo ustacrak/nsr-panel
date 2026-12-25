@@ -148,136 +148,8 @@
     return duzIsik(carpit(r, m, w, h), 60);
   }
 
-  // ---------- hizalama ----------
-  // Şablonda ayırt edici küçük parçalar (kenarı iki yönde de olan)
-  // uzak verilirse: çevresinde kendine çok benzeyen parça (yan yana yuvarlak sıraları) elenir, yoksa bir sıra kayık oturur
-  function parcalar(ref, boy, sutun, satir, uzak) {
-    const c = [];
-    const gx = (x, y) => Math.abs(ref.g[y * ref.w + x + 1] - ref.g[y * ref.w + x - 1]), gy = (x, y) => Math.abs(ref.g[(y + 1) * ref.w + x] - ref.g[(y - 1) * ref.w + x]);
-    const y2 = boy >> 1, kw = (ref.w - 2 * y2 - 4) / sutun, kh = (ref.h - 2 * y2 - 4) / satir;
-    for (let j = 0; j < satir; j++) for (let i = 0; i < sutun; i++) {
-      let en = null, enP = 0;
-      const aday = [];
-      for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) {
-        const cx = Math.round(y2 + 2 + (i + (a + 0.5) / 3) * kw), cy = Math.round(y2 + 2 + (j + (b + 0.5) / 3) * kh);
-        let sx = 0, sy = 0;
-        for (let y = cy - y2; y < cy + y2; y += 2) for (let x = cx - y2; x < cx + y2; x += 2) { sx += gx(x, y); sy += gy(x, y); }
-        if (uzak) aday.push([Math.min(sx, sy), cx, cy]);
-        if (Math.min(sx, sy) > enP) { enP = Math.min(sx, sy); en = [cx, cy]; }
-      }
-      if (uzak) {
-        let enB = 0.8; en = null;
-        for (const [g, cx, cy] of aday) {
-          if (g < y2 * y2 * 2.5) continue;
-          const z = ikinciTepe(ref, cx, cy, boy, uzak);
-          if (z < enB) { enB = z; en = [cx, cy, 1 - z]; }
-        }
-        if (en) c.push(en);
-      } else if (en && enP > y2 * y2 * 5) c.push(en);
-    }
-    return c;
-  }
-  function ikinciTepe(ref, cx, cy, boy, uzak) {
-    let en = 0;
-    for (let oy = -uzak; oy <= uzak; oy += 1) for (let ox = -uzak; ox <= uzak; ox += 1) {
-      if (Math.abs(ox) < 4 && Math.abs(oy) < 4) continue;
-      const a = ara(ref, ref, cx, cy, boy, 0, 1, ox, oy);
-      if (a && a[2] > en) { en = a[2]; if (en >= 0.8) return en; }
-    }
-    return en;
-  }
-  // ref'teki parçayı düzleştirilmiş fotoğrafta ±ara piksel içinde arar → [dx, dy, benzerlik]
-  function ara(ref, im, cx, cy, boy, uzak, adim, ox, oy) {
-    const y2 = boy >> 1, d = [], s = Math.max(1, Math.round(boy / 16));
-    let t = 0, tt = 0;
-    for (let y = -y2; y < y2; y += s) for (let x = -y2; x < y2; x += s) { const v = ref.g[(cy + y) * ref.w + cx + x]; d.push([x, y, v]); t += v; tt += v * v; }
-    const n = d.length, sd = Math.sqrt(tt - t * t / n);
-    if (sd < 1) return null;
-    let en = [0, 0, -1];
-    for (let dy = -uzak; dy <= uzak; dy += adim) for (let dx = -uzak; dx <= uzak; dx += adim) {
-      const X = cx + ox + dx, Y = cy + oy + dy;
-      if (X - y2 < 0 || Y - y2 < 0 || X + y2 >= im.w || Y + y2 >= im.h) continue;
-      let u = 0, uu = 0, tu = 0;
-      for (let i = 0; i < n; i++) { const q = d[i], v = im.g[(Y + q[1]) * im.w + X + q[0]]; u += v; uu += v * v; tu += v * q[2]; }
-      const p = (tu - t * u / n) / (sd * Math.sqrt(Math.max(1, uu - u * u / n)));
-      if (p > en[2]) en = [ox + dx, oy + dy, p];
-    }
-    return en;
-  }
-  const carp = (a, b) => { // a∘b
-    const A = [...a, 1], B = [...b, 1], c = [];
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c.push(A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]);
-    return c.map((x) => x / c[8]).slice(0, 8);
-  };
-
-  const K4 = 5;
-  const kabaBellek = new WeakMap();
-  function kabaRef(ref) {
-    let k = kabaBellek.get(ref);
-    if (!k) { const r = kucult(ref, K4); k = { r, kat: [20, 11, 6].map((o) => [o, kucult(ref, o)]), yakin: parcalar(r, 28, 9, 12, 6) }; kabaBellek.set(ref, k); }
-    return k;
-  }
+  // ---------- düzgün kayma ----------
   const rastgele = () => { let s = 7; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; };
-  // Bütün sayfanın benzerliği (köşeler → şablon); bulanık katta bloklar ve başlıklar konuşur, yuvarlak sıraları değil
-  function tamBenzerlik(rk, im, o, k) {
-    const m = homografi([[0, 0, ...k[0]], [rk.w, 0, ...k[1]], [rk.w, rk.h, ...k[2]], [0, rk.h, ...k[3]]]);
-    if (!m) return -1;
-    let n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0;
-    for (let y = 0; y < rk.h; y++) for (let x = 0; x < rk.w; x++) {
-      const d = m[6] * (x + 0.5) + m[7] * (y + 0.5) + 1, u = (m[0] * (x + 0.5) + m[1] * (y + 0.5) + m[2]) / d / o - 0.5, v = (m[3] * (x + 0.5) + m[4] * (y + 0.5) + m[5]) / d / o - 0.5;
-      const p = rk.g[y * rk.w + x], q = pik(im, u, v);
-      n++; a += p; b += q; aa += p * p; bb += q * q; ab += p * q;
-    }
-    return (ab - a * b / n) / Math.sqrt(Math.max(1, (aa - a * a / n) * (bb - b * b / n)));
-  }
-  // Dört köşeyi küçük adımlarla oynatıp benzerliği büyütür
-  function koseUydur(rk, im, o, k, adim, son) {
-    let en = tamBenzerlik(rk, im, o, k);
-    const mx = k.reduce((t, q) => t + q[0], 0) / 4, my = k.reduce((t, q) => t + q[1], 0) / 4, boy = uz(k[0], k[2]) / 2;
-    const hamle = [(q, s) => [q[0] + s, q[1]], (q, s) => [q[0], q[1] + s], (q, s) => [q[0] + (q[0] - mx) * s / boy, q[1] + (q[1] - my) * s / boy], (q, s) => [q[0] - (q[1] - my) * s / boy, q[1] + (q[0] - mx) * s / boy]]
-      .map((f) => (s) => k.map((q) => f(q, s)));
-    for (let i = 0; i < 4; i++) for (let e = 0; e < 2; e++) hamle.push((s) => k.map((q, j) => (j === i ? (e ? [q[0], q[1] + s] : [q[0] + s, q[1]]) : q)));
-    for (let a = adim; a >= son; a /= 1.8) for (let tur = 0; tur < 6; tur++) {
-      let iyi = false;
-      for (const f of hamle) for (const s of [a, -a]) { const y = f(s), p = tamBenzerlik(rk, im, o, y); if (p > en + 1e-4) { en = p; k = y; iyi = true; break; } }
-      if (!iyi) break;
-    }
-    return { k, puan: en };
-  }
-  // Kilit için hızlı ilk yer: kâğıdın köşeleri ve yönü → [{m: şablon → fotoğraf, puan}] en olası önce. Fotoğraf başına bir kez küçültülür.
-  const kucukBellek = new WeakMap();
-  function ilkYer(F, r) {
-    let k = kucukBellek.get(r);
-    if (!k) { const kr0 = kucult(r, Math.max(1, Math.min(r.w, r.h) / 420)); k = { o: r.w / kr0.w, kr: kirp(duzIsik(kr0, 40)), kose: kagitKoseleri(kr0) }; k.im = kucult(k.kr, 6); k.oi = k.kr.w / k.im.w; kucukBellek.set(r, k); }
-    const ref = F.es, rk = kabaRef(ref).kat[0][1], tam = [[0, 0], [k.kr.w - 1, 0], [k.kr.w - 1, k.kr.h - 1], [0, k.kr.h - 1]], c = [];
-    // bir kenarı kareden taşmış kâğıt: görünen kenarları form oranına göre uzatılmış hâli de denenir
-    const quad = [tam];
-    if (k.kose) {
-      quad.unshift(k.kose);
-      const pw = k.kr.w * 0.02, ph = k.kr.h * 0.02, dis = [(p) => p[1] < ph, (p) => p[0] > k.kr.w - pw, (p) => p[1] > k.kr.h - ph, (p) => p[0] < pw];
-      for (let e = 0; e < 4; e++) {
-        const a = k.kose[e], b = k.kose[(e + 1) % 4], c2 = k.kose[(e + 2) % 4], d2 = k.kose[(e + 3) % 4]; if (!dis[e](a) || !dis[e](b)) continue;
-        const en = (uz(a, b) + uz(d2, c2)) / 2, boy = (uz(a, d2) + uz(b, c2)) / 2, oran = ref.h / ref.w;
-        for (const o of [oran, 1 / oran]) { const f = en * o / boy; if (f > 1.02 && f < 1.45) { const u = (p, q) => [q[0] + (p[0] - q[0]) * f, q[1] + (p[1] - q[1]) * f], y = k.kose.slice(); y[e] = u(a, d2); y[(e + 1) % 4] = u(b, c2); quad.unshift(y); } }
-      }
-    }
-    for (const k0 of quad) for (let d = 0; d < 4; d++) {
-      const q = [0, 1, 2, 3].map((i) => k0[(i + d) % 4]);
-      if (Math.abs(Math.log((uz(q[0], q[1]) / uz(q[0], q[3])) / (ref.w / ref.h))) > 0.45) continue;
-      c.push({ q, puan: tamBenzerlik(rk, k.im, k.oi, q) + (k0 === tam ? 0 : 0.08), tam: k0 === tam });
-    }
-    c.sort((a, b) => b.puan - a.puan);
-    if (c[0] && c[0].tam) { const u = koseUydur(rk, k.im, k.oi, c[0].q, k.kr.w * 0.06, k.kr.w * 0.008); c[0] = { q: u.k, puan: u.puan, tam: true }; } // kenarı görünmeyen kâğıt
-    return c.map((x) => { const b = homografi([[0, 0, ...x.q[0]], [ref.w, 0, ...x.q[1]], [ref.w, ref.h, ...x.q[2]], [0, ref.h, ...x.q[3]]]); return b && { puan: x.puan, m: [k.o * b[0], k.o * b[1], k.o * b[2], k.o * b[3], k.o * b[4], k.o * b[5], b[6], b[7]] }; }).filter(Boolean);
-  }
-  // Kaymaların düzgün alanı: dugum [x, y, dx, dy, ağırlık] → (x, y) noktasındaki kayma
-  function alan(dugum, yaricap) {
-    return (x, y) => {
-      let w = 1e-6, a = 0, b = 0;
-      for (const e of dugum) { const u = Math.exp(-((e[0] - x) ** 2 + (e[1] - y) ** 2) / (2 * yaricap * yaricap)) * e[4]; w += u; a += u * e[2]; b += u * e[3]; }
-      return [a / w, b / w];
-    };
-  }
   // Pürüzsüz kayma: kâğıt yumuşak kıvrılır, bütün sayfaya tek bir düşük dereceli eğri oturur. Aykırı eşleşmeler (bir sıra
   // kayık parçalar) ağırlığını kaybeder. dugum [x, y, dx, dy, ağırlık]
   function egri(dugum, w, h, derece, tol) {
@@ -450,5 +322,5 @@
     for (const a of sablon.alanlar) if (a.tur === 'cevap') { b.set(a.ad, (b.get(a.ad) || 0) + (a.ters ? a.sutun : a.satir)); sik = a.ters ? a.satir : a.sutun; }
     return { sik, bolumler: [...b].map(([ad, soru]) => ({ ad, soru })) };
   }
-  globalThis.Sablon = { hazirla, yukle, ilkYer, izgaraBul, satirKutusu, H, homografi, carpit, carp, pik, egri, halka, koyulastir, merkez, form, kagitKoseleri, duzIsik };
+  globalThis.Sablon = { hazirla, kucult, yukle, izgaraBul, satirKutusu, H, homografi, carpit, pik, egri, halka, koyulastir, merkez, form, duzIsik };
 })();

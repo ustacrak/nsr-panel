@@ -1,1 +1,1 @@
-{"surum": "1.5.0", "depo": "ustacrak/nsr-panel", "not": "Aynı Wi-Fi'daki telefon ve bilgisayarlar kendiliğinden eşitlenir; telefon tararken bilgisayarlar da kâğıt okur (Ayarlar → Cihazlar)"}
+{"surum": "1.6.0", "depo": "ustacrak/nsr-panel", "not": "Optik okuma baştan yazıldı: kâğıt yan, elde, kıvrık ya da deste üstündeyken de okunur; kayık okuma kaydedilmez, yeniden göstermen istenir"}

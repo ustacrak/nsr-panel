@@ -302,7 +302,7 @@
   }
 
   // ---------- akan görüntü ----------
-  // Her ~80 ms: küçük kareden kâğıdın yeri ve kıpırtısı; uygun anlarda büyük kare sıraya girer. Üstte çerçeve ve tik.
+  // Her ~80 ms: küçük kareden kıpırtı; uygun anlarda büyük kare sıraya girer. Üstte okunan kâğıdın çerçevesi ve tik.
   let koseler = null, sonBakis = 0;
   function akar() {
     const v = T.video, u = T.ustu;
@@ -312,31 +312,31 @@
     const an = performance.now();
     if (an - sonBakis < 80 || v.readyState < 2 || document.hidden) return;
     sonBakis = an;
-    const c = tuval(v, v.videoWidth, v.videoHeight, 320 * Math.max(1, v.videoHeight / v.videoWidth)), kucuk = TN.tuvalGri(c), q = globalThis.Sablon.kagitKoseleri(kucuk), g = T.gozcu(kucuk, q);
-    if (g.degisti) havuz.yeniParca();
+    const c = tuval(v, v.videoWidth, v.videoHeight, 320 * Math.max(1, v.videoHeight / v.videoWidth)), g = T.gozcu(TN.tuvalGri(c));
+    if (g.degisti) { havuz.yeniParca(); T.sonKare = 0; } // yeni kâğıt: ilk kare beklemeden
     const p = havuz.parca(), doydu = havuz.doydu(p), n = havuz.bekleyen(p);
     // kâğıt okunduysa ara sıra bakılır (değişmiş olabilir); okunmadıysa sabit anlarda sık sık
     const ara = doydu ? 350 : p.islenen > 8 && !p.iyi ? 500 : g.sabit ? 100 : 260;
     if (an - T.sonKare > Math.max(ara, T.sure * 3, g.hareketli ? 300 : 0) && n < (doydu ? 1 : 5)) {
       T.sonKare = an;
-      const r = TN.tuvalGri(tuval(v, v.videoWidth, v.videoHeight, 2200));
-      havuz.ver(r, A.keskinlik(r), !!q);
+      const r = TN.tuvalGri(tuval(v, v.videoWidth, v.videoHeight, havuz.turu() === 'qr' ? 2200 : 1500)); // karekodlu kâğıtta küçük işaretler var
+      havuz.ver(r, A.keskinlik(r));
       T.sure = T.sure * 0.7 + (performance.now() - an) * 0.3;
     }
     havuz.bitenler();
-    if (u.isConnected) ustuneCiz(v, u, q ? q.map((z) => [z[0] * v.videoWidth / c.width, z[1] * v.videoHeight / c.height]) : null, havuz.parca());
+    if (u.isConnected) { const p = havuz.parca(); ustuneCiz(v, u, p.kose && Date.now() - p.koseZ < 3000 ? p.kose.map((z) => [z[0] * v.videoWidth, z[1] * v.videoWidth]) : null, p); }
   }
   function ustuneCiz(v, u, canli, pr) {
     const s = pr.kagit ? pr.kagit.s : pr.qrS, d = s && { tip: s.tur === 'tamam' ? 'tamam' : 'uyari', ad: s.baslik, alt: s.supheli ? s.supheli + ' soruya bak' : s.bekleyen ? 'Kimin olduğunu sonra seç' : '' };
     if (s && T.ondeki !== s) ileti((s.bekleyen || s.sinavBekliyor ? '' : '✓ ') + s.baslik + (s.no && s.supheli ? ' · ' + s.supheli + ' soruya bak' : ''), s.tur);
     T.ondeki = s;
-    koseler = canli ? (koseler ? koseler.map((p, i) => [p[0] + (canli[i][0] - p[0]) * 0.6, p[1] + (canli[i][1] - p[1]) * 0.6]) : canli) : d ? koseler : null;
+    koseler = canli ? (koseler ? koseler.map((p, i) => [p[0] + (canli[i][0] - p[0]) * 0.4, p[1] + (canli[i][1] - p[1]) * 0.4]) : canli) : d ? koseler : null;
     const W = u.clientWidth, H = u.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
     if (u.width !== Math.round(W * dpr)) { u.width = Math.round(W * dpr); u.height = Math.round(H * dpr); }
     const x = u.getContext('2d'), o = Math.min(W / v.videoWidth, H / v.videoHeight), ox = (W - v.videoWidth * o) / 2, oy = (H - v.videoHeight * o) / 2;
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     u.dataset.durum = d ? d.tip : koseler ? 'kagit' : '';
-    const kose = koseler || (d && [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]].map(([a, b]) => [a * v.videoWidth, b * v.videoHeight])); // kenarı seçilmiyor (beyaz masa)
+    const kose = koseler || (d && [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]].map(([a, b]) => [a * v.videoWidth, b * v.videoHeight]));
     if (!kose) return;
     const p = kose.map((z) => [ox + z[0] * o, oy + z[1] * o]), renk = !d ? '#ffffff' : d.tip === 'tamam' ? '#22c55e' : '#f59e0b';
     x.beginPath(); p.forEach((z, i) => (i ? x.lineTo(...z) : x.moveTo(...z))); x.closePath();
@@ -372,6 +372,7 @@
   // ---------- Tara ekranı ----------
   function taraEkrani() {
     const kok = h('section', { sinif: 'ekran dar', 'data-test': 'tara' });
+    if (!havuz) setTimeout(() => havuzAc().catch((e) => console.warn(e)), 400); // işçiler kamera açılmadan hazır olsun
     if (!T.akis) kok.append(h('h1', null, 'Tara'));
     if (!T.akis) kok.append(h('p', { sinif: 'ipucu' }, 'Kâğıtları art arda kameraya göster, tik beklemeden sıradakine geçebilirsin: okunmayanlar arkada okunur. Yoklama kâğıdı ile optik karışık olabilir.'));
     bekleyenleriYerlestir();

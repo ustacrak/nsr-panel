@@ -5,7 +5,7 @@
    Anahtar: grup anahtarı 32 bayt, eşleşirken telefonda yazan kodla şifrelenip verilir. Oturum anahtarı her bağlantıda iki rastgele sayıdan türetilir. */
 (function () {
   'use strict';
-  const E = globalThis.Esit, KAPI = 47815, SURUM = 1, N = () => globalThis.NSR, h = (...a) => N().h(...a), kripto = globalThis.crypto;
+  const E = globalThis.Esit, KAPI = 47815, SURUM = 1, MOTOR = '2|', /* okuma motoru farklı cihaz (1.5.0) kare okumaya katılmaz */ N = () => globalThis.NSR, h = (...a) => N().h(...a), kripto = globalThis.crypto;
   const mobil = () => (globalThis.NSRMobil && globalThis.NSRMobil.agAc ? globalThis.NSRMobil : null);
   // k: bu cihazın eşitleme ayarı {grup, anahtar, cihaz, ad, merkez, adres}; hatlar: açık bağlantılar; hat: istemcinin merkeze bağlantısı
   const A = { k: null, hatlar: new Map(), hat: null, cihazlar: [], hata: '', son: 0, iz: null, kod: null, basladi: false, deneme: 0, dinle: [], taraniyor: false };
@@ -240,7 +240,7 @@
       if (m.tur === 'im') return sor(c.b, { s, tur: 'im' }, 5000);
       if (m.tur === 'oku') return sor(c.b, { s, tur: 'oku', is: m.is });
       const j = await paketle(m.r); if (!j) return null;
-      const y = await sor(c.b, { s, tur: 'kare', jpeg: j, once: m.once, esik: m.esik, idler: idler() });
+      const y = await sor(c.b, { s, tur: 'kare', jpeg: j, once: m.once, esik: m.esik, idler: idler().map((id) => MOTOR + id) });
       return !y || y.kod === 'YOK' || y.kod === 'FORM_YOK' || y.kod === 'ISCI' ? null : y;
     } });
     return l;
@@ -256,7 +256,7 @@
   }
   async function yardimEt(anahtar, x) {
     const TN = globalThis.Tanit, tumu = TN.tumu(), imza = tumu.map((f) => f.id).join();
-    if (x.tur === 'kare' && x.idler.some((id) => !tumu.some((f) => f.id === id))) return { tip: 'hata', kod: 'FORM_YOK' };
+    if (x.tur === 'kare' && x.idler.some((id) => !tumu.some((f) => MOTOR + f.id === id))) return { tip: 'hata', kod: 'FORM_YOK' };
     if (!Y.yer.has(anahtar)) { if (Y.isciler.length < Math.max(1, isciSayisi())) Y.isciler.push(yardimIsci()); Y.yer.set(anahtar, { i: Y.isciler[Y.yer.size % Y.isciler.length], jpeg: null }); }
     const y = Y.yer.get(anahtar), i = y.i; Y.son = Date.now(); clearTimeout(Y.zm); Y.zm = setTimeout(birakIscileri, 90000);
     const is = async () => {
