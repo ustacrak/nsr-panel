@@ -15,6 +15,8 @@ Klasörün tamamını birlikte taşı. İçinde öğrenci adları vardır, herke
 
 **Firefox ve Safari** klasöre yazamaz: bilgiler o tarayıcıda saklanır. **Klasörü oku** ile Gelen klasöründekiler alınır, hazırlanan dosyalar İndirilenler'e iner. Bilgisayar değiştirmeden önce **Kayıt dosyasını indir**, inen dosyayı `Sistem/Kayit` içine koy.
 
+**Ayarlar → Görünüm**: açık, koyu ya da cihazla aynı. Yalnız o cihazı etkiler, kâğıtlar hep beyaz basılır.
+
 ## Öğrenci listesi
 e-Okul'dan sınıf listelerini Excel olarak indir (`OOG01001R020…XLS`), olduğu gibi `Dosyalar/Gelen` içine koy. Hepsi birlikte okunur. Yeni liste gelince eskisini sil. e-Okul yoksa `ogrenci-listesi.xlsx` dosyasını doldur.
 
@@ -35,6 +37,7 @@ Bu dördünde aynı şubeden olanlar yan yana gelmez.
 ## Yoklama
 1. Gözetmen, krokide gelmeyenin **yok** kutusunu karalar, bitince alttaki kutuyu da işaretler.
 2. **Tara** → **Kamerayı aç**, kâğıdı göster. Panel sınavı ve salonu QR'dan anlar, kendisi çeker. PDF ya da fotoğraf da yüklenir; `Dosyalar/Gelen` içine konan PDF kendiliğinden okunur.
+   - **Hepsini birden:** yoklama ve optikleri yazıcıya karışık koy, tek PDF tarat, **Tara** ekranına yükle. Panel hangisinin ne olduğunu ayırır, ters ve yan sayfaları düzeltir, boş sayfaları atlar. Bitince ne geldiğini, hangi salonun yoklamasının eksik olduğunu ve bakman gereken sayfa numaralarını yazar; **Okulizyon dosyası** düğmesi de oradadır. Gri ya da renkli, 200 dpi ve üstü tarama en iyisidir; siyah-beyaz tarama da okunur ama daha yavaştır.
 3. Sınav → **Yoklama ve optik**: kim girdi, kim girmedi. Emin olamadıklarını "Bakılacak" diye ayırır; elle düzeltirsin.
 
 Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
@@ -42,7 +45,7 @@ Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
 ## Optik ve Okulizyon
 1. **Yazdır → Optik formlar**: her öğrencinin adı basılı form. Soru sayısı sınavı düzenlerken değişir (TYT, AYT, YDT, LGS hazır).
 2. Formları **Tara** ile okut, sonra **Eksik yoklaması**'na bak.
-3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**.
+3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**. Yayınevi denemelerinde cevap anahtarı seçtiğin sınavla gelir. Okulizyon doğru anahtarı kitapçık türüne (A/B) göre seçer; kitapçığı okunmayan öğrenci varsa panel söyler, dosyayı vermeden düzelt.
 
 ### Okuma hatasını düzeltme
 Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıttaki satırı görür, doğru şıkka dokunursun. Öğrenci numarası, kitapçık, T.C., sınıf/şube, alan, oturum da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.

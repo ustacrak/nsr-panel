@@ -9,7 +9,8 @@
   const DUZ = [1240, 1754];
   // Dosyadan gelen sayfanın ikinci karesi yok: aynı sayfa dört ayrı incelikte okunup birleştirilir [küçültme, yumuşatma]. Tek okumada
   // formun bir bölümü bir sıra kayık oturabiliyor; ötekiler bunu ezer. Siyah-beyaz (1 bit) taramada gri ton yoktur, kenarlar tırtıklıdır: yumuşatılır.
-  const INCELIK = [[1, 0], [1.6, 0], [1.3, 0], [2, 0]], YUMUSAK = [[1.6, 1], [1, 4], [2, 1], [1.6, 2]];
+  // Okumalar bir bölümde birbirini tutmazsa ikinci dörtlü de denenir; yine tutmazsa o bölüm "net okunamadı" sayılır.
+  const INCELIK = [[1, 0], [1.6, 0], [1.3, 0], [2, 0], [1, 1], [1.15, 0], [1.8, 0], [1.45, 1]], YUMUSAK = [[1.6, 1], [1, 4], [2, 1], [1.6, 2], [1.3, 2], [1, 2], [1.8, 2], [1, 6]];
   function ikiTonlu(r) { let koyu = 0, ara = 0; for (let i = 0; i < r.g.length; i += 7) { const v = r.g[i]; if (v < 235) { koyu++; if (v > 45) ara++; } } return koyu > 200 && ara < koyu * 0.68; } // ölçülen: 1 bit 0,45–0,58 (küçültülünce kenarlar grileşir), gri/renkli 0,85+
   function yumusat(r, kez) {
     for (; kez > 0; kez--) {
@@ -48,14 +49,18 @@
     }
     function sayfa(r) {
       const l = [], red = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: 0 }; let id = null;
+      let deneme = 0;
       for (const [k, n] of ikiTonlu(r) ? YUMUSAK : INCELIK) {
+        if (deneme++ === 4) { if (!l.length) break; if (!L.uzlastir(l).zayifBolum.length) break; }
         const q = yumusat(k > 1 ? S.kucult(r, k) : r, n), oran = r.w / q.w; let en = null;
         for (const [no, f] of id ? [[id, F.get(id)]] : F) { const g = L.kilitle(f, q, { aday: globalThis.Oturt.adaylar(f, q, null, true) }); if (g.neden) { if (g.puan > red.puan) { red.kod = g.neden; red.puan = g.puan; } } else if (!en || g.uyum > en[1].uyum) en = [no, g]; }
         if (!en) continue;
         id = en[0]; en[1].kose = en[1].kose.map(([x, y]) => [x * oran, y * oran]); l.push(en[1]);
       }
       if (!l.length) return red;
-      const g = L.birlestir(l); son = null; sonIm = g.im; g.im = sonIm(); return { tip: 'form', id, g };
+      const g = L.uzlastir(l);
+      for (const n of g.zayifBolum) { g.blok[n] = Math.min(g.blok[n], 0.5); g.halka[n] = new Float32Array(g.halka[n].length); } // görülmemiş sayılır: her sorusu "kontrol et"
+      son = null; sonIm = g.im; g.im = sonIm(); return { tip: 'form', id, g };
     }
     function qr(r, boylar) {
       try {

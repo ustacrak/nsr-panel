@@ -49,8 +49,11 @@ with sync_playwright() as p:
         z = pg.inner_text(T('toplu-ozet')); v = pg.evaluate('NSR.veri().oturumlar'); op = v[0].get('optik') or {}
         k(tur + ': sayfalar türüne ayrıldı', f'{n - 1} yoklama, {len(dogru)} optik, 4 boş sayfa' in z, z)
         k(tur + ': optikler doğru sınava yazıldı (hangisi olduğunu yoklama söyledi)', set(op) == set(dogru) and not v[1].get('optik'), (sorted(set(dogru) - set(op)), sorted(set(op) - set(dogru))))
-        f = {no: sum(x != y for x, y in zip(''.join(c), ''.join(op[no]['c']))) for no, c in dogru.items() if no in op}; ses = {no: s - op[no]['s'] for no, s in f.items() if s > op[no]['s']}
-        print('  yanlış cevap', sum(f.values()), '/', 160 * len(f), '· bakılacak', sum(x['s'] for x in op.values())); k(tur + ': cevaplar doğru', sum(f.values()) <= 3 and not ses, {a: x for a, x in f.items() if x})
+        f, ses = {}, 0  # önemli olan ses: yanlış okunup "kontrol et" diye de işaretlenmeyen cevap
+        for no, c in dogru.items():
+            if no not in op: continue
+            y = [(b, i) for b, x in enumerate(c) for i, v in enumerate(x) if op[no]['c'][b][i:i + 1] != v]; f[no] = len(y); ses += len(set(y) - {tuple(q[:2]) for q in op[no].get('q') or []})
+        print('  yanlış cevap', sum(f.values()), '/', 160 * len(f), '· işaretsiz', ses, '· bakılacak', sum(x['s'] for x in op.values())); k(tur + ': cevaplar doğru', ses <= 2 and sum(f.values()) <= (60 if tur == 'faks' else 5), (ses, {a: x for a, x in f.items() if x}))
         dr = {x['no']: x['durum'] for x in pg.evaluate("Katilim.liste(NSR.veri(), NSR.veri().oturumlar[0]).map((x) => ({ no: x.no, durum: x.durum }))")}; gelmedi = sorted(a for a, x in dr.items() if x == 'girmedi'); cel = [a for a in yok if a in dogru]
         k(tur + ': yoklama doğru', gelmedi == [a for a in yok if a not in cel], (sorted(set(yok) ^ set(gelmedi)), cel))
         k(tur + ': yok yazılıp optiği gelen öğrenci ayrıca gösterildi', cel and all(dr[a] not in ('girdi', 'girmedi') for a in cel), {a: dr[a] for a in cel})

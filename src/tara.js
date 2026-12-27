@@ -57,7 +57,7 @@
     if (k.atla) return null;
     const kr = k.kr, imza = JSON.stringify([kr.cevaplar, kr.no, kr.noIz, kr.ad, kr.kitapcik, kr.suph.length, kr.eksik, BILGI.map((b) => kr[b])]);
     let s = k.s; const yeni = !s;
-    if (yeni) { s = k.s = { z: Date.now(), kod: null, kagit: k, w: k.sablon.w, h: k.sablon.h, kutu: (b, i) => globalThis.Sablon.satirKutusu(k.sablon, b, i) }; T.sayfalar.push(s); }
+    if (yeni) { s = k.s = { z: Date.now(), kod: null, kagit: k, dosyadan: !!k.dosyadan, w: k.sablon.w, h: k.sablon.h, kutu: (b, i) => globalThis.Sablon.satirKutusu(k.sablon, b, i) }; T.sayfalar.push(s); }
     else if (!T.sayfalar.includes(s)) { k.atla = true; return s; } // hoca listeden sildi
     else if (elleMi(s) || s.elle || (k.imza === imza && !(k.tamam && k.im))) return s;
     const degisti = k.imza !== imza; k.imza = imza;
@@ -99,7 +99,7 @@
     const bos = kr.cevaplar.join('').split(' ').length - 1, yarim = kr.eksik.filter((e) => kr.bolumler.some((x) => x.ad === e)), sb = kr.sinif && kr.sube ? kr.sinif + '/' + kr.sube : kr.sinif || kr.sube;
     const baska = kr.sinif && kr.sube && M.subeDuzelt(kisi.sube) !== sb;
     s.bilgi = [sb, kr.alan, kr.kitapcik && kr.kitapcik + ' kitapçığı', kr.tc && 'T.C. ' + kr.tc].filter(Boolean).join(' · ');
-    s.not = [bos ? bos + ' boş' : '', kr.supheli ? kr.supheli + ' soruya bak' : '', yarim.length ? yarim.join(', ') + ' kareye sığmadı, yeniden göster' : '', baska ? 'formda ' + sb + ' yazıyor' : '', not].filter(Boolean).join(' · ') || 'Tamam';
+    s.not = [bos ? bos + ' boş' : '', kr.supheli ? kr.supheli + ' soruya bak' : '', yarim.length ? yarim.join(', ') + (s.dosyadan ? ' net okunamadı, kâğıtla karşılaştır' : ' kareye sığmadı, yeniden göster') : '', baska ? 'formda ' + sb + ' yazıyor' : '', not].filter(Boolean).join(' · ') || 'Tamam';
     s.tur = kr.supheli || yarim.length || not ? 'uyari' : 'tamam';
     N().degisti();
   }
@@ -261,7 +261,7 @@
     } else if (y.tip === 'form') {
       const k = havuz.topla(null, y);
       if (!k) { oz.bosForm++; return; }
-      oz.optik++; const yeni = !k.s; kagitYaz(k); if (k.s) { if (yeni) al(k.s); if (k.s.resim) await k.s.resim; }
+      oz.optik++; const yeni = !k.s; k.dosyadan = true; kagitYaz(k); if (k.s) { if (yeni) al(k.s); if (k.s.resim) await k.s.resim; }
     } else {
       const s = { z: Date.now(), kod: null, baslik: 'Tanınmayan sayfa', not: '', tur: 'uyari', w: c.width, h: c.height, jpeg: await jpeg(c, 0.82) };
       if (y.kagit) { s.baslik = y.kagit.tur === 'yoklama' ? 'Yoklama kâğıdı' : 'Optik form'; s.not = y.ileti + ' Bu sayfayı kenarları kesilmeden yeniden tara.'; } else { s.not = 'Bu form henüz tanıtılmadı ya da sayfa net değil.'; s.tuval = () => resimDosyasi(s.jpeg); }

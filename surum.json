@@ -1,1 +1,1 @@
-{"surum": "1.6.0", "depo": "ustacrak/nsr-panel", "not": "Optik okuma baştan yazıldı: kâğıt yan, elde, kıvrık ya da deste üstündeyken de okunur; kayık okuma kaydedilmez, yeniden göstermen istenir"}
+{"surum": "1.7.0", "depo": "ustacrak/nsr-panel", "not": "Yoklama ve optikleri karışık taratıp tek PDF yükle: panel ayırır, ters ve yan sayfaları düzeltir. Koyu tema geldi", "katki": ""}

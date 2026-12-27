@@ -1,7 +1,7 @@
 # Geliştirmeye katkı alıcısı (Pi). Gelenler ./veri altına, her gönderi kendi klasörüne. Silmek için: rm -r veri/*_KOD
 services:
   katki:
-    image: python:3.13-alpine
+    image: python:3.12-alpine
     container_name: nsr-katki
     command: python -u /s/sunucu.py
     user: "1000:1000"

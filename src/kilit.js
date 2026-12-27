@@ -122,6 +122,19 @@
     return Object.assign({}, en, { net: b.map((x) => x.net), halka: b.map((x) => x.halka), blok: b.map((x) => x.halka.reduce((t, v) => t + (v > ESIK), 0) / x.halka.length) });
   }
 
+  // Aynı sayfanın ayrı incelikteki okumaları → tek gözlem. Bölüm bölüm bakılır: en iyi oturan okuma ve onu tutanlar alınır, kayık oturanlar dışarıda kalır.
+  // (Çoğunluğa bakılmaz: ayrı incelikler aynı yanlış yere kayabiliyor, ama uyumları düşük kalıyor.) zayifBolum: en iyiyi ikiden az okumanın tuttuğu bölümler
+  function uzlastir(l) {
+    const g = Object.assign({}, birlestir(l)), en = l.reduce((p, q) => (q.uyum > p.uyum ? q : p)), zayifBolum = [];
+    for (const a of ['net', 'halka', 'blok']) g[a] = g[a].slice();
+    const farkli = (p, q) => { let t = 0; for (let i = 0; i < p.length; i++) if (Math.abs(p[i] - q[i]) > 0.5) t++; return t > 2; };
+    g.net.forEach((_, n) => {
+      const k = l.filter((y) => !farkli(en.net[n], y.net[n])); if (k.length < 3) zayifBolum.push(n);
+      if (k.length < l.length) { const y = birlestir(k); g.net[n] = y.net[n]; g.halka[n] = y.halka[n]; g.blok[n] = y.blok[n]; }
+    });
+    return Object.assign(g, { im: en.im, kose: en.kose, zayifBolum });
+  }
+
   // ---------- karar ----------
   // Bir sıranın (soru, hane) dolulukları → {s: sıra | -1 boş | -2 birden çok, kesin, iz: silik adayı}
   function sec(f) {
@@ -167,5 +180,5 @@
     o.noGor = n >= 0 && g.blok[n] > 0.9; o.noKesin = o.noGor && !/[ ?]/.test(o.noIz) && o.no === o.noIz; // bütün haneler göründü ve net
     return Object.assign(o, { cevaplar: [...bol.values()], bolumler: [...bol].map(([b, c]) => ({ ad: b, soru: c.length })), supheli: suph.length, suph: suph.map(([b, i]) => [ad.indexOf(b), i]), eksik: [...new Set(eksik)], isaret });
   }
-  globalThis.Kilit = { hazirla, kilitle, kendisi, ayniMi, birlestir, karar };
+  globalThis.Kilit = { hazirla, kilitle, kendisi, ayniMi, birlestir, uzlastir, karar };
 })();

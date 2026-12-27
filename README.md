@@ -12,6 +12,7 @@ Okullar için sınav paneli: öğrencileri salonlara yerleştirir, yoklamalı ot
 | Liste | e-Okul sınıf listesi raporları (`.XLS`) olduğu gibi okunur |
 | Baskı | Beş tasarım, hepsi siyah beyazda da ayırt edilir |
 | Okuma | QR + köşe işaretleri; yoklama ve optik tarayıcının içinde, internetsiz okunur |
+| Toplu tarama | Yazıcıdan çıkan tek PDF yeter: yoklama ve optik kendiliğinden ayrılır, ters ve yan sayfa düzelir |
 | Yayınevi optikleri | Yeni form bir kez üstünde işaretlenerek tanıtılır, sonrakiler kameradan kendiliğinden okunur |
 | Eşitleme | Aynı Wi-Fi'daki telefon ve bilgisayarlar tek kayıt kullanır, tararken kareleri birlikte okur (Android uygulaması gerekir) |
 | Çıktı | Yoklama Excel'i, sabit sütunlu optik `.txt` (Okulizyon), taranmış PDF |
@@ -31,6 +32,8 @@ node derle.mjs                      # src/ → dist/NSR-Panel/
 node --test test/*.test.mjs         # birim testleri
 python test/duman.py                # tarayıcı testleri (playwright)
 python test/tara.py                 # bas → işaretle → oku → dosya (playwright, ffmpeg, poppler)
+python test/toplu.py                # karışık, dönük, gri/renkli/siyah-beyaz taranmış tek PDF (playwright, opencv, qpdf)
+python test/katki.py <toplu çıktısı> # isteğe bağlı örnek gönderimi ve alıcısı
 python test/tanit-ui.py             # yayınevi formunu tanıt → kameradan oku
 python test/tema.py                 # açık/koyu tema, kâğıdın iki temada aynı basılması (playwright, poppler)
 python test/ag.py                   # cihazlar arası eşitleme (playwright, JDK)
@@ -58,4 +61,4 @@ Gerçek öğrenci verisini depoya, hata kaydına ya da ekran görüntüsüne koy
 `surum.json` içindeki sürümü artır, `v1.2.3` biçiminde etiketle. GitHub Actions zip'i yayımlar ve `yayin` dalını günceller; açık paneller yeni sürümü görüp kullanıcıya sorar.
 
 ## Lisans
-MIT. İçindeki kitaplıklar: [SheetJS](https://sheetjs.com) ve [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
+MIT. İçindeki kitaplıklar: [SheetJS](https://sheetjs.com) ve [jsQR](https://github.com/cozmo/jsQR), [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).

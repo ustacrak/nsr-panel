@@ -1894,6 +1894,7 @@
       h('p', { sinif: 'ipucu' }, 'Telefon ve bilgisayarlar aynı Wi-Fi\'da birbirine bağlanır: kayıtlar kendiliğinden eşitlenir, kâğıtları birlikte okurlar.'),
       h('div', { sinif: 'eylemler' }, h('a', { sinif: 'dugme' + (ag.acik ? '' : ' ana-dugme'), href: '#/cihazlar', 'data-test': 'cihazlar-ac' }, ag.acik ? 'Cihazları gör' : 'Cihaz bağla'), ag.acik ? h('span', { sinif: 'ikincil' }, ag.metin) : null)));
 
+    kok.append(globalThis.Katki.bolum());
     // yedek
     const dosya = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'data-test': 'yedek-dosya', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) yedekYukle(f); } });
     kok.append(h('div', { sinif: 'blok' }, h('h2', null, 'Yedek'),
