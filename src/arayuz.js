@@ -79,7 +79,7 @@
   const YAPAN = 'yapım: ustacirak';
   // Deneme sitesi (yayinla.sh ekler): klasör yok, kayıt yalnız ziyaretçinin tarayıcısında
   const DENEME = !!document.querySelector('meta[name="sinav-deneme"]');
-  const RENKLER = ['#dcefe9', '#f6e3c4', '#dde6f5', '#f4d9e0', '#e5edcc', '#e6dcf2', '#f7d9cb', '#d2ecef', '#efe6bf', '#d9e3dc', '#f0d6ee', '#dfe0d2'];
+  const RENKLER = Array.from({ length: 12 }, (_, i) => 'var(--s' + i + ')'); // iki temanın renkleri stil.css'te
   let renkHarita = new Map();
   function renkleriHazirla() {
     renkHarita = new Map();
@@ -1850,10 +1850,20 @@
   // =====================================================================
   // AYARLAR
   // =====================================================================
+  // Yalnız bu cihazın görünüşü: sınav kaydına ve eşitlemeye girmez (index.html'deki Tema)
+  function temaBolumu() {
+    const T = globalThis.Tema;
+    return h('div', { sinif: 'blok' }, h('h2', null, 'Görünüm'),
+      h('div', { sinif: 'secenekler', role: 'group', 'aria-label': 'Görünüm' }, [['cihaz', 'Cihazla aynı'], ['acik', 'Açık'], ['koyu', 'Koyu']].map(([k, ad]) => h('button', {
+        type: 'button', sinif: 'sec' + (T.secim() === k ? ' secili' : ''), 'aria-pressed': String(T.secim() === k), 'data-test': 'tema-' + k, 'data-k': 'tema-' + k, onclick: () => { T.sec(k); ciz(); },
+      }, ad))),
+      h('p', { sinif: 'ipucu' }, 'Yalnız bu cihazda geçerlidir. Kâğıtlar hep beyaz basılır.'));
+  }
   function ayarlarEkrani() {
     const kok = h('section', { sinif: 'ekran dar' });
     kok.append(h('h1', null, 'Ayarlar'));
     kok.append(h('div', { sinif: 'blok' }, alan('Okulun adı (çıktıların başında yazar)', metinGirdi(veri, 'okul', { 'data-k': 'okul', 'data-test': 'okul-ad', placeholder: 'Örnek: Atatürk Anadolu Lisesi' }))));
+    kok.append(temaBolumu());
 
     // türler
     const turSatir = (t) => h('div', { sinif: 'ayar-satir', 'data-test': 'tur-satir' },
