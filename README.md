@@ -32,6 +32,7 @@ node --test test/*.test.mjs         # birim testleri
 python test/duman.py                # tarayıcı testleri (playwright)
 python test/tara.py                 # bas → işaretle → oku → dosya (playwright, ffmpeg, poppler)
 python test/tanit-ui.py             # yayınevi formunu tanıt → kameradan oku
+python test/tema.py                 # açık/koyu tema, kâğıdın iki temada aynı basılması (playwright, poppler)
 python test/ag.py                   # cihazlar arası eşitleme (playwright, JDK)
 python test/ag-tara.py              # kareleri başka cihazda okutma (playwright, JDK)
 python test/sablon.py               # yayınevi formu okuma doğruluğu (opencv)

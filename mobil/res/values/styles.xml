@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="marka">#14665A</color>
+    <bool name="acik_tema">true</bool>
     <style name="Tema" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <!-- WebView prefers-color-scheme'i buradan okur; koyusu values-night'ta -->
+        <item name="android:isLightTheme">@bool/acik_tema</item>
         <item name="android:windowBackground">@color/marka</item>
         <item name="android:statusBarColor">@color/marka</item>
         <item name="android:navigationBarColor">@color/marka</item>

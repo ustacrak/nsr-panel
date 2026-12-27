@@ -5,6 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NSR Panel</title>
 <meta name="nsr-surum" content="{{SURUM}}" data-depo="{{DEPO_ADI}}">
+<meta name="theme-color" content="#14655b">
+<script>
+// Tema: açık / koyu / cihazla aynı. Sayfa çizilmeden önce çalışır (parlama olmasın). Seçim yalnız bu cihazda durur, sınav kaydına girmez.
+(function () {
+  'use strict';
+  const BANT = { acik: '#14655b', koyu: '#123a34' }; // stil.css --bant
+  const koyuMu = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  let secim = 'cihaz';
+  const oku = () => { try { const k = localStorage.getItem('nsr-tema'); secim = k === 'acik' || k === 'koyu' ? k : 'cihaz'; } catch (_) { /* depo kapalı: seçim bu sayfa boyunca geçerli */ } };
+  function uygula() {
+    const t = secim === 'cihaz' ? (koyuMu && koyuMu.matches ? 'koyu' : 'acik') : secim;
+    document.documentElement.setAttribute('data-tema', t);
+    document.querySelector('meta[name=theme-color]').content = BANT[t];
+    try { globalThis.NSRMobil.tema(t === 'koyu'); } catch (_) { /* tarayıcı ya da eski uygulama */ }
+  }
+  oku(); uygula();
+  if (koyuMu && koyuMu.addEventListener) koyuMu.addEventListener('change', uygula);
+  addEventListener('storage', (e) => { if (e.key === 'nsr-tema' || e.key === null) { oku(); uygula(); } });
+  globalThis.Tema = { secim: () => secim, sec: (k) => { secim = k; try { localStorage.setItem('nsr-tema', k); } catch (_) { /* kapalı */ } uygula(); } };
+})();
+</script>
 <style>
 /*{{STIL}}*/
 </style>

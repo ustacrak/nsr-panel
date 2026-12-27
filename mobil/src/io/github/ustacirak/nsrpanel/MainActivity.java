@@ -365,6 +365,17 @@ public class MainActivity extends Activity {
             return guvenliSayfa ? surumAdi() : "";
         }
 
+        /** Sayfanın teması değişti: durum ve gezinme çubuğunun rengi de uysun (stil.css --bant). */
+        @JavascriptInterface public void tema(boolean koyu) {
+            if (!guvenliSayfa) return;
+            final int renk = koyu ? 0xFF123A34 : 0xFF14665A;
+            ui.post(() -> {
+                kok.setBackgroundColor(renk);
+                getWindow().setStatusBarColor(renk);
+                getWindow().setNavigationBarColor(renk);
+            });
+        }
+
         @JavascriptInterface public void paylas(String ad, String mime, String b64) {
             if (!guvenliSayfa) return;
             try {
