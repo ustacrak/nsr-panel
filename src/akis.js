@@ -88,6 +88,9 @@
     // Sıraya girmeden tek resim (dosyadan): → işçinin yanıtı
     const tek = (r, yalniz) => new Promise((coz) => { istek.push(async (i) => coz(await i.sor({ tur: 'kare', r, once: 'form', yalniz, tek: true }, [r.g.buffer]))); dagit(); });
 
+    // Dosyadaki bir sayfa: karekodluysa (yoklama, panelin optiği) hemen işlenir, değilse yayınevi formu olarak okunur → yanıt; karekodluda y.s listedeki kâğıt
+    const dosya = (r) => new Promise((coz) => { istek.push(async (i) => { let y = { tip: 'hata', kod: 'HATA' }; try { y = await i.sor({ tur: 'kare', r, once: 'qr', tek: true }, [r.g.buffer]); if (y.tip === 'qr') { const p = {}; await o.qr(y, i.sor, p); y.s = p.qrS || null; } } finally { coz(y); } }); dagit(); });
+
     // ---------- aynı kâğıdın kareleri ----------
     const net = (g) => g.keskin * g.uyum * g.blok.reduce((t, v) => t + v, 0);
     function bul(p, id, g, kr) {
@@ -135,7 +138,7 @@
     // Şu an önde duran dışında okunmayı bekleyen kâğıt sayısı
     const arkada = () => { const s = new Set(); kuyruk.forEach((x) => { if (x.p !== parca && !doydu(x.p)) s.add(x.p); }); parcalar.forEach((p) => { if (p !== parca && p.icerde && !doydu(p)) s.add(p); }); return s.size; };
     return {
-      hazirla, ver, tek, turu: () => once, yardim, say, formlar: () => [...F.keys()], yardimci: () => new Set(uzaklar.map((i) => i.kim)).size, topla, yeniParca: yeni, bitenler, arkada, bekleyen, doydu, kagitlar,
+      hazirla, ver, tek, dosya, turu: () => once, yardim, say, formlar: () => [...F.keys()], yardimci: () => new Set(uzaklar.map((i) => i.kim)).size, topla, yeniParca: yeni, bitenler, arkada, bekleyen, doydu, kagitlar,
       parca: () => parca || yeni(), bosta: () => !kuyruk.length && !istek.length && isciler.concat(uzaklar).every((i) => !i.mesgul),
       unut: (k) => { const i = kagitlar.indexOf(k); if (i >= 0) kagitlar.splice(i, 1); }, sifirla: () => { kuyruk.length = 0; kagitlar.length = 0; parcalar.clear(); parca = null; },
     };

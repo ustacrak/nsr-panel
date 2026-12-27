@@ -225,10 +225,15 @@
   // Oturuşun puanı: bütün sayfada desenin benzerliği (−1…1), hiçbir yer bağışlanmaz
   const puanla = (M, f, yer, o) => ince(yer, M.kat[o], f.es(o, olcek(yer)), TERIM.indexOf(yer.p.length / 2), 0).tum;
   // Formun fotoğraftaki olası yerleri, en iyisi önce → [{yer, puan}]
-  function adaylar(F, r, iz) {
+  // tam: taranmış sayfa; form kareyi doldurur, yalnız dört yönden hangisi olduğu bilinmez
+  function adaylar(F, r, iz, tam) {
     const M = sablon(F), f = foto(r);
     const l = ara(M, f, r, iz ? 5 : 12, iz).map((x) => ince(x.yer, M.kat[20], f.es(20, olcek(x.yer)), 1, 6).yer);
     const sec = [l[0], ...sirala(M, f, l.slice(1), 20).slice(0, 3).map((x) => x.yer)].filter(Boolean); // ilk bakışta en benzeyen + ince bakışta en benzeyenler
+    if (tam) for (let yon = 0; yon < 4; yon++) {
+      const yan = yon % 2, k = Math.min((yan ? r.h : r.w) / M.w, (yan ? r.w : r.h) / M.h), co = [1, 0, -1, 0][yon] * k, si = [0, 1, 0, -1][yon] * k;
+      sec.push({ m: [co, -si, r.w / 2 - co * M.w / 2 + si * M.h / 2, si, co, r.h / 2 - si * M.w / 2 - co * M.h / 2], p: new Float64Array(6), w: M.w, h: M.h });
+    }
     const s = sirala(M, f, sec.map((y) => evreler(M, f, y, [0])), 20);
     return s.length ? [...s.filter((x, i) => !i || x.puan > 0.15), { yer: sec[0], puan: 0 }, { yer: (evre(f, sec[0], M.evre[0], 2, 0.4) || { yer: sec[0] }).yer, puan: 0 }] : s;
   }

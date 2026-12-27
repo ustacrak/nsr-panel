@@ -7,6 +7,18 @@
   'use strict';
   const O = globalThis.Okuyucu, S = globalThis.Sablon, K = globalThis.Kagit, L = globalThis.Kilit;
   const DUZ = [1240, 1754];
+  // Dosyadan gelen sayfanın ikinci karesi yok: aynı sayfa dört ayrı incelikte okunup birleştirilir [küçültme, yumuşatma]. Tek okumada
+  // formun bir bölümü bir sıra kayık oturabiliyor; ötekiler bunu ezer. Siyah-beyaz (1 bit) taramada gri ton yoktur, kenarlar tırtıklıdır: yumuşatılır.
+  const INCELIK = [[1, 0], [1.6, 0], [1.3, 0], [2, 0]], YUMUSAK = [[1.6, 1], [1, 4], [2, 1], [1.6, 2]];
+  function ikiTonlu(r) { let koyu = 0, ara = 0; for (let i = 0; i < r.g.length; i += 7) { const v = r.g[i]; if (v < 235) { koyu++; if (v > 45) ara++; } } return koyu > 200 && ara < koyu * 0.68; } // ölçülen: 1 bit 0,45–0,58 (küçültülünce kenarlar grileşir), gri/renkli 0,85+
+  function yumusat(r, kez) {
+    for (; kez > 0; kez--) {
+      const q = r.g, w = r.w, g = new Uint8Array(q.length).fill(255);
+      for (let y = 1; y < r.h - 1; y++) for (let i = y * w + 1, s = i + w - 2; i < s; i++) g[i] = (q[i - w - 1] + q[i - w] + q[i - w + 1] + q[i - 1] + q[i] + q[i + 1] + q[i + w - 1] + q[i + w] + q[i + w + 1]) / 9;
+      r = { g, w, h: r.h };
+    }
+    return r;
+  }
   function kur(gonder) {
     const F = new Map(); let son = null;
     let iz = null, iyi = 0; // son okunan formun yeri: sıradaki karede kâğıt büyük olasılıkla oradadır. iyi: bu ışıkta ulaşılan uyum
@@ -14,6 +26,7 @@
     // tek: arkası gelmeyecek fotoğraf; acele edilmez, bütün varsayımlar denenir
     function form(r, esik, tek) {
       if (tek) iz = null;
+      if (tek) return sayfa(r);
       const ver = (id, g) => {
         iz = { id, w: r.w, yer: g.yer }; iyi = Math.max(iyi * 0.997, g.uyum); son = null; sonIm = g.im;
         g.im = g.keskin * g.uyum * g.blok.reduce((t, v) => t + v, 0) > (esik || 0) ? sonIm() : null; return { tip: 'form', id, g };
@@ -27,18 +40,29 @@
       }
       const l = [...F].map(([id, f]) => ({ id, f, aday: globalThis.Oturt.adaylar(f, r) })).filter((x) => x.aday.length).sort((a, b) => b.aday[0].puan - a.aday[0].puan);
       for (const x of l.slice(0, 2)) {
-        const g = L.kilitle(x.f, r, { aday: x.aday, hak: tek ? 0 : 3 });
+        const g = L.kilitle(x.f, r, { aday: x.aday, hak: 3 });
         if (!g.neden) { if (!en || g.uyum > en[1].uyum) en = [x.id, g]; if (g.zayif > globalThis.Oturt.SAGLAM) break; continue; }
         if (g.puan > red.puan) red = { tip: 'hata', kod: g.neden, ileti: '', puan: g.puan };
       }
       return en ? ver(...en) : red;
     }
-    function qr(r) {
+    function sayfa(r) {
+      const l = [], red = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: 0 }; let id = null;
+      for (const [k, n] of ikiTonlu(r) ? YUMUSAK : INCELIK) {
+        const q = yumusat(k > 1 ? S.kucult(r, k) : r, n), oran = r.w / q.w; let en = null;
+        for (const [no, f] of id ? [[id, F.get(id)]] : F) { const g = L.kilitle(f, q, { aday: globalThis.Oturt.adaylar(f, q, null, true) }); if (g.neden) { if (g.puan > red.puan) { red.kod = g.neden; red.puan = g.puan; } } else if (!en || g.uyum > en[1].uyum) en = [no, g]; }
+        if (!en) continue;
+        id = en[0]; en[1].kose = en[1].kose.map(([x, y]) => [x * oran, y * oran]); l.push(en[1]);
+      }
+      if (!l.length) return red;
+      const g = L.birlestir(l); son = null; sonIm = g.im; g.im = sonIm(); return { tip: 'form', id, g };
+    }
+    function qr(r, boylar) {
       try {
-        const k = O.bul(r, { boylar: [1400, 1000] });
+        const k = O.bul(r, { boylar: boylar || [1400, 1000] });
         son = { k, r };
         return { tip: 'qr', kod: k.kod, kose: [[0, 0], [K.EN, 0], [K.EN, K.BOY], [0, K.BOY]].map(([x, y]) => k.yer(x, y)) };
-      } catch (e) { return { tip: 'hata', kod: e.kod || 'HATA', ileti: String(e.message || e) }; }
+      } catch (e) { return { tip: 'hata', kod: e.kod || 'HATA', ileti: String(e.message || e), kagit: e.kagit }; }
     }
     const tasi = (x) => (x.tip === 'form' ? [...(x.g.im ? [x.g.im.g.buffer] : []), ...x.g.net.map((v) => v.buffer), ...x.g.halka.map((v) => v.buffer)] : []);
     // ---------- ağdan gelen ve ağa giden resim ----------
@@ -75,8 +99,10 @@
             if (y.tip !== 'hata') { x = y; break; }
             // tanıdığı form ama bulanık: karekod aramaya vakit harcama, sıradaki kareye geç
             if (!x || y.kod === 'KAYIK' || y.kod === 'KOSE_YOK') x = y;
+            if (t === 'qr' && m.tek && y.kod === 'KOSE_YOK') break; // karekodu okundu: panelin kendi kâğıdı
             if (t === 'form' && y.kod === 'KAYIK') break;
           }
+          if (m.tek && x.tip === 'hata' && x.kod !== 'KOSE_YOK') { const y = qr(m.r, [2200, 3000]); if (y.tip === 'qr' || y.kod === 'KOSE_YOK') x = y; } // ince basılmış karekod
           gonder(x, tasi(x));
         } else if (m.tur === 'oku') {
           if (!son) { gonder({ tip: 'hata', kod: 'HATA', ileti: 'Kare yok.' }); return; }

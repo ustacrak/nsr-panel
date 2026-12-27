@@ -1,0 +1,15 @@
+# Geliştirmeye katkı alıcısı (Pi). Gelenler ./veri altına, her gönderi kendi klasörüne. Silmek için: rm -r veri/*_KOD
+services:
+  katki:
+    image: python:3.13-alpine
+    container_name: nsr-katki
+    command: python -u /s/sunucu.py
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 64
+    restart: unless-stopped
+    ports: ["127.0.0.1:8262:8000"]
+    volumes: ["./sunucu.py:/s/sunucu.py:ro", "./veri:/veri"]

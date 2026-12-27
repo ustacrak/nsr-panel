@@ -1,4 +1,4 @@
-/* Küçük PDF katmanı: JPEG sayfalardan PDF yazar, taranmış PDF'in içindeki JPEG'leri çıkarır. DOM yok; globalThis.Pdf. */
+/* PDF katmanı: JPEG sayfalardan PDF yazar (DOM gerekmez); gelen PDF'in sayfalarını pdf.js ile çizer. globalThis.Pdf. */
 (function () {
   'use strict';
   const metin = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
@@ -47,5 +47,22 @@
     }
     return c;
   }
-  globalThis.Pdf = { yaz, resimler };
+  // Her tarayıcının PDF'i açılsın (JPEG, faks sıkıştırması, JBIG2, parça parça resim) → {adet, sayfa(i) → tuval, kapat}
+  async function ac(b, enUzun) {
+    const u = URL.createObjectURL(new Blob([document.getElementById('kod-pdf').textContent], { type: 'text/javascript' })), w = new Worker(u);
+    const birak = () => { w.terminate(); URL.revokeObjectURL(u); };
+    try {
+      globalThis.pdfjsLib.GlobalWorkerOptions.workerPort = w;
+      const d = await globalThis.pdfjsLib.getDocument({ data: b, isEvalSupported: false, useSystemFonts: false, verbosity: 0 }).promise;
+      return {
+        adet: d.numPages, kapat: () => { d.destroy().catch(() => {}); birak(); },
+        async sayfa(i) {
+          const s = await d.getPage(i + 1), v0 = s.getViewport({ scale: 1 }), v = s.getViewport({ scale: enUzun / Math.max(v0.width, v0.height) }), c = document.createElement('canvas');
+          c.width = Math.round(v.width); c.height = Math.round(v.height); const x = c.getContext('2d', { willReadFrequently: true, alpha: false });
+          await s.render({ canvasContext: x, viewport: v, background: '#fff' }).promise; s.cleanup(); return c;
+        },
+      };
+    } catch (e) { birak(); throw e; }
+  }
+  globalThis.Pdf = { yaz, resimler, ac };
 })();
