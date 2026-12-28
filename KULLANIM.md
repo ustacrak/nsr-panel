@@ -65,7 +65,7 @@ Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama
 1. **Tara** → **Kamerayı aç**. Kâğıtları önünden geçir, düğmeye basma. Tek kare yetmezse panel aynı kâğıdın farklı karelerini birleştirir.
 2. Tik beklemeden sıradakine geçebilirsin: önceki kâğıdın kareleri arkada okunur, bulunan öğrenciye yazılır. Sol üstte kaç kâğıt okunduğu ve arkada kaç kâğıt kaldığı yazar. Yeşil ✓ tamam, turuncu ✓ kaydedildi ama bakılacak soru var.
 3. Sınavı panel kendisi bulur; bulamazsa bir kez sorar, bekleyen kâğıtlar cevabından sonra yerleşir.
-4. Bitince **Eksik yoklaması**: optiği okunmayan öğrenciler salon salon çıkar, **Girmedi** ya da **Girdi** dersin. Sahibi bulunamayan kâğıdı oradan öğrenciye bağlarsın.
+4. Bitince **Eksik yoklaması**: optiği okunmayan öğrenciler salon salon çıkar, **Girmedi** ya da **Girdi** dersin. Sahibi bulunamayan kâğıdın resmine dokun: kâğıt büyür, en olası öğrenciler yanında çıkar, doğru isme dokunursun.
 
 Bir öğrencinin başka cevaplı ikinci kâğıdı gelirse panel üstüne yazmaz, kimin olduğunu sorar. Kâğıt yan, ters, elde ya da deste üstünde durabilir; formun tamamı görünsün, harfleri seçilecek kadar yakın olsun. Karanlıkta **Işık** düğmesini aç (telefon destekliyorsa).
 
