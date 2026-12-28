@@ -60,6 +60,7 @@ with sync_playwright() as p:
     k('numarası yanlış kodlanan öğrenci isimden bulundu', dogru_mu(op, 3) and 'isimden bulundu' in pg.inner_text(T('tara')) if tekil else 'Kimin' in pg.inner_text(T('tara')), pg.inner_text(T('tara'))[:500])
     k('Okulizyon formunun bölümleri bu formdan geldi', pg.evaluate("NSR.veri().oturumlar[0].sinavlar[0].form.bolumler.map((b) => b.ad + b.soru).join()") == 'Türkçe40,Sosyal40,Matematik40,Fen40')
     veri = pg.evaluate('JSON.stringify(NSR.veri())'); (C / 'okul2.json').write_text(veri); k('form tanımı küçük (< 400 KB)', len(json.dumps(json.loads(veri)['sablonlar'])) < 400_000, len(json.dumps(json.loads(veri)['sablonlar'])))
+    sab = json.loads(veri)['sablonlar'][0]; k('formun karekodu kalıp olarak kaydedildi, seri numarası kayda girmedi', (sab.get('qr') or {}).get('kalip') == 'https://yayin.example/deneme/tyt/*' and '48210' not in json.dumps(sab['qr']), sab.get('qr'))
     b.close()
     # kamera: art arda üç form, her biri 4 sn (sahte kamera mjpeg'i 30 kare/sn oynatır)
     for n, i in enumerate((4, 5, 6)): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', C / f'f{i}.jpg', '-t', '4', '-r', '30', '-vf', 'scale=1440:1920,format=yuvj420p', '-q:v', '4', C / f'k{n}.mjpeg'], check=True)

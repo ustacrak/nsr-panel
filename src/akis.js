@@ -21,7 +21,7 @@
     }
     function formVer(i) {
       i.w.ver({ tur: 'formlar', idler: [...F.keys()] });
-      for (const [id, f] of F) i.w.ver({ tur: 'form', sablon: { id, ad: f.sablon.ad, w: f.sablon.w, h: f.sablon.h, alanlar: f.sablon.alanlar }, ref: { g: f.ref.g, w: f.ref.w, h: f.ref.h } });
+      for (const [id, f] of F) i.w.ver({ tur: 'form', sablon: { id, ad: f.sablon.ad, w: f.sablon.w, h: f.sablon.h, alanlar: f.sablon.alanlar, qr: f.sablon.qr }, ref: { g: f.ref.g, w: f.ref.w, h: f.ref.h } });
     }
     async function hazirla() { // tanınan formlar değiştiyse işçilere de öğretir
       const l = await o.formlar(), im = l.map((f) => f.sablon.id).join();
