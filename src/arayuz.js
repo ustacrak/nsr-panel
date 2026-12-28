@@ -78,6 +78,7 @@
   // ---------- şube renkleri ----------
   const YAPAN = 'yapım: ustacirak';
   // Deneme sitesi (yayinla.sh ekler): klasör yok, kayıt yalnız ziyaretçinin tarayıcısında
+  const WEB = !!document.querySelector('meta[name="nsr-web"]'); // indirilmeden, sitesinden açılan panel
   const DENEME = !!document.querySelector('meta[name="sinav-deneme"]');
   const RENKLER = Array.from({ length: 12 }, (_, i) => 'var(--s' + i + ')'); // iki temanın renkleri stil.css'te
   let renkHarita = new Map();
@@ -97,7 +98,7 @@
 
   // Yazma hatası izinle mi ilgili, yoksa geçici bir sorun mu (disk, kilit)?
   const klasorYok = () => !!kayit.hata && kayit.hata.name === 'NotFoundError'; // klasör taşınmış/silinmiş
-  const izinSorunu = () => !kayit.hata || kayit.hata.kod === 'IZIN_YOK' || kayit.hata.kod === 'KLASOR_YOK';
+  const izinSorunu = (e) => !e || e.kod === 'IZIN_YOK' || e.kod === 'KLASOR_YOK';
   function durumGuncelle() {
     const e = $('#durum');
     if (!e) return;
@@ -111,11 +112,12 @@
     e.textContent = metin;
     e.className = 'durum' + (kirmizi ? ' hata' : '');
     const kb = $('#kaydi-ac');
-    kb.hidden = !(d === 'yazilamadi' && kayit.apiVar);
-    kb.textContent = izinSorunu() || klasorYok() ? 'Kaydı aç' : 'Yeniden dene';
+    kb.hidden = !(kayit.apiVar && (d === 'yazilamadi' || (d === 'yerel' && D.klasorAd()))) || !!globalThis.NSRMobil && d !== 'yazilamadi';
+    kb.className = 'dugme kucuk' + (d === 'yazilamadi' ? ' hata-dugme' : '');
+    kb.textContent = d === 'yerel' ? 'Klasöre de yaz' : klasorYok() ? 'Klasörü göster' : 'Yeniden dene';
     $('#cakisma-bag').hidden = d !== 'cakisma';
     const serit = $('#serit');
-    serit.hidden = !(kayit.hazir && !kayit.apiVar) || !!globalThis.NSRMobil;
+    serit.hidden = !(kayit.hazir && !kayit.apiVar) || !!globalThis.NSRMobil || WEB;
   }
   function kayitIste() {
     if (kayit.engel) return;
@@ -158,6 +160,7 @@
   }
   D.dinle((d) => {
     if (!kayit.apiVar) kayit.durum = 'yerel';
+    else if (d.tur === 'yazilamadi' && izinSorunu(d.hata)) { kayit.durum = 'yerel'; kayit.izin = 'yok'; } // klasör yok ya da izin verilmedi: kayıt tarayıcıda, sorun değil
     else {
       kayit.durum = d.tur;
       if (d.zaman) kayit.zaman = d.zaman;
@@ -165,14 +168,14 @@
     kayit.hata = d.hata || null;
     durumGuncelle();
     if (d.tur === 'cakisma' && kayit.apiVar && !kayit.engel) cakismaSor();
-    if (d.tur === 'yazilamadi' && kayit.apiVar && !izinSorunu()) { bildir(yazmaSebebi(d.hata)); ui.yazmaHatasi = true; }
+    if (d.tur === 'yazilamadi' && kayit.apiVar && !izinSorunu(d.hata)) { bildir(yazmaSebebi(d.hata)); ui.yazmaHatasi = true; }
     if (d.tur === 'kaydedildi' && ui.yazmaHatasi) { ui.yazmaHatasi = false; bildir('Klasöre kaydedildi.'); }
   });
   // Tarayıcının hatası → hocanın yapabileceği iş. Ayraçtaki ad, sorunu bildirirken işe yarar.
   function yazmaSebebi(e) {
     const ad = (e && e.name) || 'Error';
     const m = {
-      NotFoundError: 'Klasör taşınmış ya da silinmiş. Yukarıdaki Kaydı aç düğmesine basıp klasörü yeniden seç.',
+      NotFoundError: 'Klasör taşınmış ya da silinmiş. Kayıt bu bilgisayarda duruyor. Klasöre de yazılsın istersen yukarıdaki düğmeyle klasörü yeniden göster.',
       QuotaExceededError: 'Disk dolu. Yer açıp Yeniden dene\'ye bas.',
       AbortError: 'Tarayıcı ya da antivirüs kayıt dosyasını engelledi. Yeniden dene\'ye bas.',
     }[ad] || 'Klasöre yazılamadı. Dosya başka programda açık ya da klasör salt okunur olabilir. Yeniden dene\'ye bas.';
@@ -208,20 +211,19 @@
     bildir(dosyaKalsin ? 'Klasördeki kayıt açıldı. Öbürü yedek olarak indi.' : 'Buradaki kayıt kaldı. Klasördeki yedek olarak indi.');
   }
 
-  // Açılış kapısı sonucu (Başla / Klasörü seç / Kaydı aç)
+  // Klasör seçildi ya da yazma izni istendi (Ayarlar → Kayıt yeri, üstteki düğme)
   async function sonucIsle(r) {
     if (!r.tamam) {
-      let m = 'İzin verilmedi. Başla\'ya basıp tarayıcı sorunca İzin ver\'e bas.';
+      let m = 'İzin verilmedi. Tarayıcı sorunca İzin ver\'e bas (seçili gelen "İzin Verme" değil).';
       if (r.neden === 'YANLIS_KLASOR') m = 'Seçtiğin klasörde ' + D.htmlAd + ' yok. "' + beklenenKlasor() + '" klasörünü seç.';
-      else if (r.neden === 'VAZGECILDI') m = 'Klasör açılmadı. "' + beklenenKlasor() + '" klasörünü seç, sonra çıkan soruda İzin ver\'e bas (seçili gelen "İzin Verme" değil).';
+      else if (r.neden === 'VAZGECILDI') m = yerSorunu() || 'Klasör açılmadı. "' + beklenenKlasor() + '" klasörünü seç, sonra çıkan soruda İzin ver\'e bas (seçili gelen "İzin Verme" değil).';
       else if (r.neden === 'SECILEMEDI') m = 'Klasör seçilemedi. Tekrar dene.';
       else if (r.neden === 'KLASOR_YOK') m = 'Önce klasörü seç.';
-      ui.kapiMesaj = m;
-      if (ui.kapi) ciz({ gezin: true }); else bildir(m);
+      bildir(m);
       return false;
     }
     kayit.izin = 'granted';
-    ui.kapi = null; ui.kapiMesaj = '';
+    $('#eski-kayit').hidden = true;
     if (r.kaynak === 'cakisma') { baslikGuncelle(); ciz({ gezin: true }); await cakismaSor(); }
     else {
       if (r.veri && r.veri !== veri) { veri = r.veri; renkleriHazirla(); }
@@ -230,12 +232,12 @@
       baslikGuncelle();
       ciz({ gezin: true });
     }
-    listeKontrol('acilis').then(globalThis.Ag.basla);
+    listeKontrol('acilis').then(() => globalThis.Tara.gelenKontrol());
     return true;
   }
   async function kaydiAc() {
     if (klasorYok()) { sonucIsle(await D.klasorSec()); return; }
-    if (!izinSorunu()) { kayit.durum = 'kaydediliyor'; durumGuncelle(); await D.yenidenDene(); return; }
+    if (!izinSorunu(kayit.hata)) { kayit.durum = 'kaydediliyor'; durumGuncelle(); await D.yenidenDene(); return; }
     sonucIsle(await (D.klasorAd() ? D.izinIste() : D.klasorSec()));
   }
   function beklenenKlasor() {
@@ -243,34 +245,44 @@
     try { p = decodeURIComponent(location.pathname).split('/').filter(Boolean); } catch (_) { /* adres çözülemedi */ }
     return p.length > 1 ? p[p.length - 2] : 'NSR-Panel';
   }
+  // Windows zip'in içinden açınca her seferinde başka bir geçici klasör kullanır: kayıt bir sonraki açılışta bulunmaz
+  const zipte = () => /\/AppData\/Local\/Temp\//i.test(location.pathname);
   // Tarayıcının hiç izin vermediği yerler: zip'in içi (geçici klasör), Masaüstü/Belgeler/İndirilenler'in kendisi
   function yerSorunu() {
     let y = '';
     try { y = decodeURIComponent(location.pathname); } catch (_) { return ''; }
-    if (/\/AppData\/Local\/Temp\//i.test(y)) return 'Panel zip\'in içinden açılmış, burada kayıt yapılamaz. Önce zip\'i klasöre çıkar, paneli oradan aç.';
+    if (zipte()) return 'Panel zip\'in içinden açılmış. Önce zip\'i klasöre çıkar, paneli oradan aç.';
     if (/^\/[A-Z]:\/Users\//i.test(y) && ['desktop', 'masaüstü', 'documents', 'belgeler', 'downloads', 'indirilenler'].includes(trKucuk(beklenenKlasor()))) {
       return 'Panel doğrudan ' + beklenenKlasor() + ' içinde duruyor; tarayıcı buraya yazmaya izin vermez. Orada NSR-Panel adlı bir klasör aç, dosyaların hepsini içine taşı, paneli oradan aç.';
     }
     return '';
   }
-  function kapiEkrani() {
-    const ilk = ui.kapi === 'ilk';
-    const sorun = yerSorunu();
-    return h('section', { sinif: 'kapi-ekran', 'data-test': 'kapi' },
-      h('h1', null, ilk ? 'Kayıtlar klasöre yazılsın' : 'Kayıtlar açılsın mı?'),
-      ilk
-        ? h('p', null, 'Bu panelin durduğu klasörü seç: ', h('strong', null, beklenenKlasor()), '. Sonra tarayıcı sorunca İzin ver\'e bas (seçili gelen "İzin Verme" değil).')
-        : h('p', null, 'Tarayıcı sorunca İzin ver\'e bas (seçili gelen "İzin Verme" değil).'),
-      sorun ? h('p', { sinif: 'hata-yazi', 'data-test': 'yer-sorunu' }, sorun) : null,
-      ui.kapiMesaj ? h('p', { sinif: 'hata-yazi', 'data-test': 'kapi-mesaj' }, ui.kapiMesaj) : null,
-      h('div', { sinif: 'eylemler' },
-        h('button', {
-          type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'kapi-dugme', autofocus: true,
-          onclick: async () => sonucIsle(await (ilk ? D.klasorSec() : D.izinIste())),
-        }, ilk ? 'Klasörü seç' : 'Başla')),
-      h('div', { sinif: 'kapi-alt' },
-        h('button', { type: 'button', sinif: 'bag', 'data-test': 'kapi-atla', onclick: () => { ui.kapi = null; ui.kapiMesaj = ''; baslikGuncelle(); ciz({ gezin: true }); globalThis.Ag.basla(); } }, 'Kaydetmeden bak'),
-        !ilk ? h('button', { type: 'button', sinif: 'bag', 'data-test': 'kapi-baska', onclick: async () => sonucIsle(await D.klasorSec()) }, 'Başka klasör seç') : null));
+  // Ayarlar → Kayıt yeri. Kayıt hep bu tarayıcıda durur; klasör isteğe bağlı ikinci yerdir.
+  function kayitBolumu() {
+    if (globalThis.NSRMobil) return null;
+    const ad = D.klasorAd(), acik = kayit.izin === 'granted';
+    return h('div', { sinif: 'blok', 'data-test': 'kayit-yeri' }, h('h2', null, 'Kayıt yeri'),
+      h('p', null, 'Her değişiklik kendiliğinden bu bilgisayara kaydedilir. Paneli hep aynı tarayıcıyla aç; başka tarayıcıda ya da bilgisayarda bu kayıtlar görünmez.'),
+      kayit.apiVar ? h('p', { sinif: 'ipucu' }, acik ? 'Ayrıca klasöre de yazılıyor: ' + ad : ad ? 'Klasöre yazma izni bu açılışta verilmedi: ' + ad
+        : 'İstersen paneli koyduğun klasörü (' + beklenenKlasor() + ') bir kez göster: kayıt o klasörle taşınır, Gelen klasörüne koyduğun dosyalar kendiliğinden okunur. Zorunlu değil.') : null,
+      kayit.apiVar ? h('div', { sinif: 'eylemler' },
+        ad && !acik ? h('button', { type: 'button', sinif: 'dugme', 'data-test': 'klasor-izin', onclick: async () => sonucIsle(await D.izinIste()) }, 'Klasöre de yaz') : null,
+        h('button', { type: 'button', sinif: ad ? 'bag' : 'dugme', 'data-test': 'klasor-sec', onclick: async () => sonucIsle(await D.klasorSec()) }, ad ? 'Başka klasör seç' : 'Klasör göster')) : null);
+  }
+  // Panel yeni bir yerde boş açıldı ama bu tarayıcıda eski yerindeki kaydı duruyor: getirmeyi öner
+  const bosMu = (v) => !v.ogrenciler.length && !v.salonlar.length && !v.oturumlar.length;
+  async function eskiKayitBak() {
+    if (!bosMu(veri) || DENEME) return;
+    const l = (await D.baskaKayitlar().catch(() => [])).filter((x) => !bosMu(x.veri)), e = $('#eski-kayit');
+    if (!l.length || !bosMu(veri)) return;
+    const x = l[0], v = x.veri;
+    e.hidden = false;
+    e.replaceChildren(h('span', null, 'Bu bilgisayarda başka bir klasördeki panelin kaydı var: ' + [v.okul, v.ogrenciler.length + ' öğrenci', v.oturumlar.length + ' sınav', 'son değişiklik ' + zamanYaz(x.zaman)].filter(Boolean).join(' · ')),
+      h('button', { type: 'button', sinif: 'dugme kucuk', 'data-test': 'eski-getir', onclick: () => {
+        e.hidden = true; if (!bosMu(veri)) { bildir('Burada artık kayıt var, eskisi getirilmedi.'); return; }
+        veri = M.veriDogrula(JSON.parse(JSON.stringify(v))).veri; renkleriHazirla(); degisti(); git('sinavlar'); ciz(); bildir('Kayıt buraya kopyalandı.');
+      } }, 'Buraya getir'),
+      h('button', { type: 'button', sinif: 'bag', onclick: () => { e.hidden = true; } }, 'Boş başla'));
   }
 
   // ---------- pencere (dialog), bildirim ----------
@@ -375,14 +387,6 @@
   function ciz(secenek) {
     const gezin = secenek && secenek.gezin;
     const r = yol();
-    if (ui.kapi) {
-      document.body.classList.add('kapida');
-      $('#ana').replaceChildren(kapiEkrani());
-      baslikGuncelle();
-      document.body.setAttribute('data-ekran', 'kapi');
-      return;
-    }
-    document.body.classList.remove('kapida');
     const onceki = odakAl();
     let ic = null;
     try {
@@ -427,6 +431,8 @@
           : h('span', null, 'Bu tarayıcı klasöre kendiliğinden kaydedemez; bilgiler bu tarayıcıda saklanır. Klasöre kendiliğinden kaydetsin istersen Chrome ya da Edge ile aç.'),
         DENEME ? null : h('button', { type: 'button', sinif: 'dugme kucuk', 'data-test': 'klasor-oku', onclick: () => ui.klasorInput.click() }, 'Klasörü oku'),
         DENEME ? null : h('button', { type: 'button', sinif: 'dugme kucuk', 'data-test': 'kayit-indir', onclick: () => indir(D.kayitDosyaAdi, new Blob([D.kayitDosyasi()], { type: 'text/plain' })) }, 'Kayıt dosyasını indir')),
+      h('div', { sinif: 'serit', hidden: !zipte(), 'data-test': 'zip-uyari' }, h('span', null, 'Panel zip\'in içinden açılmış, kapatınca kayıtlar kaybolur. Zip\'i önce klasöre çıkar, paneli oradan aç.')),
+      h('div', { id: 'eski-kayit', sinif: 'serit guncelle', hidden: true, 'data-test': 'eski-kayit' }),
       h('div', { id: 'guncelle', sinif: 'serit guncelle', hidden: true, 'data-test': 'guncelle-serit' }),
       h('nav', { sinif: 'sekmeler', 'aria-label': 'Bölümler' },
         SEKMELER.map(([k, ad]) => h('a', { href: '#/' + k, 'data-sekme': k, 'data-test': 'sekme-' + k }, ad))));
@@ -1629,9 +1635,9 @@
 
     const mesaj = ui.liste.mesaj;
     if (ld) kok.append(h('p', { 'data-test': 'liste-bilgi' }, h('strong', null, ld.ad), ' · ' + veri.ogrenciler.length + ' öğrenci · son okuma ' + zamanYaz(ld.okuma)));
-    else if (!veri.ogrenciler.length) kok.append(h('p', { 'data-test': 'liste-bos' }, 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi Dosyalar içindeki Gelen klasörüne koy, buraya dön. İstersen ogrenci-listesi.xlsx dosyasını elle doldur.'));
+    else if (!veri.ogrenciler.length) kok.append(h('p', { 'data-test': 'liste-bos' }, kayit.izin === 'granted' && !globalThis.NSRMobil ? 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi Dosyalar içindeki Gelen klasörüne koy, buraya dön. İstersen ogrenci-listesi.xlsx dosyasını elle doldur.' : 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi buraya sürükle ya da Excel\'i oku düğmesiyle seç. Birden çok dosyayı birlikte seçebilirsin.'));
     if (mesaj) kok.append(h('p', { sinif: 'hata-yazi', 'data-test': 'liste-mesaj' }, mesaj));
-    kok.append(h('p', { sinif: 'ipucu' }, 'Öğrenci eklemek, silmek, şube değiştirmek için Excel\'i düzenleyip kaydet. Panel kendiliğinden görür.'));
+    kok.append(h('p', { sinif: 'ipucu' }, 'Öğrenci eklemek, silmek, şube değiştirmek için Excel\'i düzenleyip kaydet. ' + (kayit.izin === 'granted' && !globalThis.NSRMobil ? 'Panel kendiliğinden görür.' : 'Sonra Excel\'i yeniden oku düğmesine bas.')));
     if (ui.liste.hatalar.length) {
       kok.append(h('div', { sinif: 'hata-blok', 'data-test': 'liste-hatalar' },
         h('strong', { sinif: 'uyari-yazi' }, ui.liste.hatalar.length + ' satır okunamadı'),
@@ -1864,6 +1870,7 @@
     kok.append(h('h1', null, 'Ayarlar'));
     kok.append(h('div', { sinif: 'blok' }, alan('Okulun adı (çıktıların başında yazar)', metinGirdi(veri, 'okul', { 'data-k': 'okul', 'data-test': 'okul-ad', placeholder: 'Örnek: Atatürk Anadolu Lisesi' }))));
     kok.append(temaBolumu());
+    kok.append(kayitBolumu() || '');
 
     // türler
     const turSatir = (t) => h('div', { sinif: 'ayar-satir', 'data-test': 'tur-satir' },
@@ -1894,11 +1901,12 @@
       h('p', { sinif: 'ipucu' }, 'Telefon ve bilgisayarlar aynı Wi-Fi\'da birbirine bağlanır: kayıtlar kendiliğinden eşitlenir, kâğıtları birlikte okurlar.'),
       h('div', { sinif: 'eylemler' }, h('a', { sinif: 'dugme' + (ag.acik ? '' : ' ana-dugme'), href: '#/cihazlar', 'data-test': 'cihazlar-ac' }, ag.acik ? 'Cihazları gör' : 'Cihaz bağla'), ag.acik ? h('span', { sinif: 'ikincil' }, ag.metin) : null)));
 
+    kok.append(globalThis.Paylas.bolum() || '');
     kok.append(globalThis.Katki.bolum());
     // yedek
     const dosya = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'data-test': 'yedek-dosya', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) yedekYukle(f); } });
     kok.append(h('div', { sinif: 'blok' }, h('h2', null, 'Yedek'),
-      h('p', { sinif: 'ipucu' }, 'Kayıtlar Sistem / Kayit klasöründe durur. İstersen ayrıca yedek indirip sakla.'),
+      h('p', { sinif: 'ipucu' }, 'Bilgisayar değiştirmeden, tarayıcı verilerini silmeden önce ve sınav haftalarında bir yedek indir.'),
       h('div', { sinif: 'eylemler' },
         h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'yedek-indir', onclick: yedekIndir }, 'Yedek indir'),
         h('button', { type: 'button', sinif: 'dugme', 'data-test': 'yedek-yukle', onclick: () => dosya.click() }, 'Yedek yükle'), dosya)));
@@ -1979,6 +1987,7 @@
         if (globalThis.NSRMobil) { location.href = s.sayfa; return; }
         o.target.disabled = true; o.target.textContent = 'Güncelleniyor…';
         await D.hemenYaz();
+        if (D.klasorAd() && kayit.izin !== 'granted') await sonucIsle(await D.izinIste());
         try { await globalThis.Guncelle.uygula(s); location.reload(); } catch (x) {
           if (x.html) { indir('NSR Panel.html', new Blob([x.html], { type: 'text/html' })); e.replaceChildren(h('span', null, 'Yeni panel indirildi. İndirilenler\'deki NSR Panel.html dosyasını eskisinin yerine koy, sayfayı yenile.')); return; }
           console.error(x); o.target.disabled = false; o.target.textContent = 'Yeniden dene'; bildir(x.message); }
@@ -2004,7 +2013,7 @@
     let r = { kaynak: 'yok', veri: null, izin: 'yok', apiVar: D.apiVar, kirli: false };
     try { r = await D.ac(); } catch (e) { kayitHatasi(e); }
     document.body.append(h('div', { sinif: 'yapan' }, YAPAN));
-    kayit.apiVar = !!r.apiVar;
+    kayit.apiVar = !!r.apiVar; kayit.izin = r.izin;
     kayit.hazir = true;
     if (r.kaynak === 'bozuk') {
       kayit.engel = true;
@@ -2012,14 +2021,14 @@
     }
     veri = r.veri || M.bosVeri();
     if (!r.apiVar) kayit.durum = 'yerel';
-    else if (r.izin !== 'granted') { ui.kapi = r.tutamacVar ? 'sonraki' : 'ilk'; kayit.durum = 'yazilamadi'; }
+    else if (r.izin !== 'granted') kayit.durum = 'yerel';
     else if (!r.kirli && r.zaman) { kayit.durum = 'kaydedildi'; kayit.zaman = r.zaman; }
     window.addEventListener('hashchange', () => { terket(ui.onceki); ciz({ gezin: true }); });
     document.addEventListener('pointerdown', () => { ui.basili = true; }, true);
     document.addEventListener('pointerup', () => setTimeout(bekleyeniCiz, 0), true);
     document.addEventListener('pointercancel', bekleyeniCiz, true);
     document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-    document.addEventListener('drop', (e) => { const f = e.dataTransfer ? [...e.dataTransfer.files] : []; if (f.length && !ui.kapi) { e.preventDefault(); disDosya(f); } });
+    document.addEventListener('drop', (e) => { const f = e.dataTransfer ? [...e.dataTransfer.files] : []; if (f.length) { e.preventDefault(); disDosya(f); } });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && (ui.secili || ui.secAcik || ui.vurgu) && !document.querySelector('dialog[open]')) { ui.secili = null; ui.secAcik = null; ui.vurgu = null; ciz(); }
     });
@@ -2032,8 +2041,8 @@
     ciz({ gezin: true });
     document.documentElement.setAttribute('data-hazir', '1');
     if (r.kaynak === 'cakisma') await cakismaSor();
-    if (!ui.kapi && r.izin === 'granted') { await listeKontrol('acilis'); globalThis.Tara.gelenKontrol(); }
-    if (!ui.kapi) globalThis.Ag.basla();
+    if (r.izin === 'granted') { await listeKontrol('acilis'); globalThis.Tara.gelenKontrol(); }
+    globalThis.Ag.basla(); eskiKayitBak();
     globalThis.Guncelle.kontrol().then(guncelleGoster);
   }
   basla();

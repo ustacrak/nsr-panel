@@ -60,6 +60,7 @@ const kendi = {
   AKIS: kacis(oku('akis.js'), 'script'),
   TANIT: kacis(oku('tanit.js'), 'script'),
   TARA: kacis(oku('tara.js'), 'script'),
+  PAYLAS: kacis(oku('paylas.js'), 'script'),
   KATKI: kacis(oku('katki.js'), 'script'),
   ESIT: kacis(oku('esit.js'), 'script'),
   AG: kacis(oku('ag.js'), 'script'),
@@ -73,8 +74,8 @@ for (const [ad, icerik] of Object.entries(kendi)) {
 }
 
 // Dışarı giden adres denetimi (kendi kodumuz, kitaplık hariç): yalnız XML ad alanı dizgileri ve yandaki Sistem/Kayit/sinav-kayit.txt.
-// raw.githubusercontent.com ve github.com: yalnız güncelleme.
-const izinli = /^https?:\/\/(raw\.githubusercontent\.com|github\.com|schemas\.openxmlformats\.org|www\.w3\.org|purl\.org)[:\/]?/;
+// raw.githubusercontent.com ve github.com: yalnız güncelleme. wa.me: yalnız "Paneli paylaş" düğmesine basılınca.
+const izinli = /^https?:\/\/(raw\.githubusercontent\.com|github\.com|wa\.me|schemas\.openxmlformats\.org|www\.w3\.org|purl\.org)[:\/]?/;
 const adresler = [...new Set(html.match(/https?:\/\/[^\s"'`)<>\\]+/g) || [])];
 const kotu = adresler.filter((a) => !izinli.test(a) && a !== surum.katki); // katki: yalnız hoca "Gönder"e basınca
 if (kotu.length) { console.error('Dışarı adres bulundu:\n' + kotu.join('\n')); process.exit(1); }

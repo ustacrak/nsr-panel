@@ -429,20 +429,11 @@ body.mesgul, body.mesgul * { cursor: progress; }
 .p-liste .yer, .p-liste .kalin { font-weight: 700; }
 
 /* ---- klasöre kayıt: açılış kapısı, şerit, durum ---- */
-body.kapida #ust .sekmeler { display: none; }
-body.kapida .ust-sat { max-width: 592px; padding-bottom: 8px; }
-.kapi-ekran { max-width: 560px; margin: 7vh auto 0; padding: 32px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 8px; }
-.kapi-ekran h1 { font-size: 28px; margin-bottom: 12px; }
-.kapi-ekran p { font-size: 18px; }
-.kapi-ekran .eylemler { margin-top: 22px; }
-.kapi-ekran .ana-dugme { min-height: 54px; font-size: 18px; padding: 0 30px; }
-.kapi-alt { margin: 16px 0 -10px -6px; display: flex; gap: 12px; flex-wrap: wrap; }
 .dugme.hata-dugme { color: var(--hata); border-color: var(--hata-cizgi); font-weight: 600; }
 .serit { background: var(--uyari-acik); color: var(--uyari); border-bottom: 1px solid var(--uyari-cizgi); padding: 8px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; text-align: center; }
 #ust .serit + .sekmeler, #ust .serit + .serit { margin-top: 0; } #ust .serit ~ .sekmeler { padding-top: 6px; }
 .adim-ad { display: flex; flex-direction: column; }
 .adim-not { font-size: 14px; }
-body.kapida .ust-sag { display: none; }
 
 /* ---- kâğıt tasarımı seçici: küçük kâğıtlar, koyu temada da beyaz ---- */
 .tasarimlar { border-top: 1px solid var(--cizgi); padding: 10px 12px 12px; background: var(--yuzey-2); }
@@ -487,7 +478,6 @@ select.dar { width: auto; }
   .sekmeler a { flex: 1 0 auto; justify-content: center; padding: 0 9px; font-size: 15px; }
   .satir.tarama .satir-orta { flex: 1 1 170px; }
   .satir.tarama .satir-eylem { padding: 0; margin-left: auto; }
-  .kapi-ekran { margin-top: 2vh; padding: 24px 18px; }
   .ozet-kutu { min-width: 0; flex: 1 0 28%; padding: 8px 12px; }
   .katilim-tablo thead { display: none; }
   .katilim-tablo tr { display: grid; grid-template-columns: 52px 1fr auto; padding: 10px 8px; border-bottom: 1px solid var(--cizgi); }
@@ -561,3 +551,11 @@ dialog.pencere:has(.duzelt) { width: min(620px, calc(100vw - 24px)); }
 .katki-resim { display: flex; flex-wrap: wrap; gap: 8px; max-height: 260px; overflow: auto; border: 1px solid var(--cizgi); border-radius: 8px; padding: 8px; }
 .katki-resim img { height: 220px; background: #fff; }
 .katki-sayfa img { max-height: 260px; max-width: 100%; }
+
+/* ---- paneli paylaş ---- */
+.paylas { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+.paylas-kod { width: 190px; height: 190px; border: 1px solid var(--cizgi); border-radius: 6px; image-rendering: pixelated; }
+.paylas-adres { display: flex; gap: 8px; margin-bottom: 10px; }
+.paylas-adres input { flex: 1; min-width: 0; min-height: 42px; padding: 0 12px; border: 1px solid var(--kenar); border-radius: 6px; background: var(--yuzey-2); }
+.paylas .ipucu { margin: 12px 0 0; }
+@media (max-width: 620px) { .paylas { grid-template-columns: 1fr; } .paylas-kod { justify-self: center; } }

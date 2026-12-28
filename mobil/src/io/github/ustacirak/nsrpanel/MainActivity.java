@@ -376,6 +376,15 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Paneli paylaş: yalnız yazı (indirme bağlantısı) */
+        @JavascriptInterface public void metinPaylas(String metin) {
+            if (!guvenliSayfa || metin == null) return;
+            ui.post(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, metin);
+                try { startActivity(Intent.createChooser(i, "Paneli paylaş")); } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface public void paylas(String ad, String mime, String b64) {
             if (!guvenliSayfa) return;
             try {

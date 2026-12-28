@@ -128,12 +128,11 @@ def akis(cikti):
 
         @adim('Açılış kapısı + Excel listesi')
         def kapi_ve_liste():
-            kontrol('Açılış kapısı görünüyor, tek ana düğme', pg.locator('[data-test=kapi]').count() == 1 and pg.locator('[data-test=kapi-dugme]').inner_text() == 'Klasörü seç')
-            ekran('01-kapi')
+            kontrol('Açılışta hiçbir şey sorulmuyor, sekmeler hazır', pg.locator('[data-test=sekme-ayarlar]').is_visible() and pg.locator('dialog').count() == 0 and not pg.locator('[data-test=kaydi-ac]').is_visible() and 'hata' not in pg.locator('[data-test=durum]').get_attribute('class'))
+            ekran('01-acilis')
             opfs_hazirla(pg)
             xlsx_yaz(pg, 'ogrenci-listesi.xlsx', [('Liste', ogrenci_satirlari())])
-            pg.click('[data-test=kapi-dugme]')
-            expect(pg.locator('body')).not_to_have_attribute('data-ekran', 'kapi')
+            sec_klasor(pg)
             expect(pg.locator('#toast')).to_contain_text(f'Liste okundu: {TOPLAM_OGRENCI} öğrenci', timeout=10000)
             kontrol('Klasör seçildi, ilk okuma kendiliğinden', True)
             kontrol('Rehber: 3 adım, öğrenciler adımı işaretli', pg.locator('[data-test=rehber] li').count() == 3 and pg.locator('.adim.bitti').count() == 1)
@@ -563,9 +562,11 @@ class Ortam:
         return True  # hata sonuçlara yazıldı
 
 
-def sec_klasor(pg):
-    pg.click('[data-test=kapi-dugme]')
-    expect(pg.locator('body')).not_to_have_attribute('data-ekran', 'kapi')
+def sec_klasor(pg):  # Ayarlar → Kayıt yeri → klasör; sonra eski ekrana dönülür
+    onceki = pg.evaluate('location.hash') or '#/sinavlar'
+    pg.click('[data-test=sekme-ayarlar]'); pg.click('[data-test=klasor-sec]')
+    pg.wait_for_function("document.querySelector('[data-test=cakisma]') || /klasöre de yazılıyor/.test((document.querySelector('[data-test=kayit-yeri]') || {}).textContent || '')")
+    pg.evaluate('(h) => { location.hash = h; }', onceki)
 
 
 def dosya_kaydi(pg):
@@ -605,18 +606,22 @@ def senaryo_klasor(cikti):
     """İlk açılış → yanlış klasör reddi → klasör seç → değişiklik dosyada → hızlı 50 değişiklik → yeni profil + aynı klasör."""
     with Ortam('klasor', cikti) as o:
         pg = o.sayfa()
-        o.k('ilk açılışta kapı: "Klasörü seç"', pg.locator('[data-test=kapi-dugme]').inner_text() == 'Klasörü seç' and 'NSR-Panel' in pg.inner_text('[data-test=kapi]'))
-        o.k('kapıdayken sekmeler gizli', not pg.locator('[data-test=sekme-ayarlar]').is_visible())
-        o.ekran(pg, '01-kapi-ilk')
+        o.k('ilk açılışta soru yok, panel hazır', pg.locator('[data-test=sekme-ayarlar]').is_visible() and pg.locator('dialog').count() == 0)
+        # klasör göstermeden: kayıt tarayıcıda, yenileyince duruyor, sayfa kapatılırken soru çıkmıyor
+        okul_yaz(pg, 'Klasorsuz Okul'); pg.wait_for_timeout(500)
+        o.k('klasörsüz: durum sakin, kırmızı yok', pg.inner_text('[data-test=durum]') == 'Bu tarayıcıda saklandı' and 'hata' not in pg.locator('[data-test=durum]').get_attribute('class') and not pg.locator('[data-test=kaydi-ac]').is_visible(), pg.inner_text('[data-test=durum]'))
+        o.k('klasörsüz: kapatırken "ayrılma" sorusu yok', pg.evaluate("() => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return !e.defaultPrevented; }"))
+        pg.reload(); pg.wait_for_selector('html[data-hazir]')
+        o.k('klasörsüz: yenileyince kayıt duruyor', marka(pg) == 'Klasorsuz Okul', marka(pg))
+        sekme(pg, 'ayarlar'); o.ekran(pg, '01-klasorsuz')
         # yanlış klasör: içinde bu HTML yok
         pg.evaluate("localStorage.setItem('t-klasor', 'yanlis')")
         opfs_hazirla(pg, html=False)
-        pg.click('[data-test=kapi-dugme]')
-        expect(pg.locator('[data-test=kapi-mesaj]')).to_be_visible()
-        msj = pg.inner_text('[data-test=kapi-mesaj]')
+        pg.click('[data-test=klasor-sec]')
+        expect(pg.locator('#toast')).to_contain_text('klasörünü seç')
+        msj = pg.inner_text('#toast')
         o.k('yanlış klasör reddedildi, hangisini seçeceğini söylüyor', 'NSR Panel.html' in msj and 'NSR-Panel' in msj, msj)
-        o.k('reddedince kapı açık kaldı', pg.locator('[data-test=kapi]').count() == 1)
-        o.ekran(pg, '02-kapi-yanlis-klasor')
+        o.ekran(pg, '02-yanlis-klasor')
         # doğru klasör
         pg.evaluate("localStorage.removeItem('t-klasor')")
         opfs_hazirla(pg)
@@ -643,7 +648,6 @@ def senaryo_klasor(cikti):
         # yeni profil + aynı klasör
         kapat_ve_yeni_profil(o, pg)
         pg2 = o.sayfa()
-        o.k('yeni profilde kapı yine "Klasörü seç"', pg2.locator('[data-test=kapi-dugme]').inner_text() == 'Klasörü seç')
         sec_klasor(pg2)
         o.k('yeni profil + aynı klasör: okul adı yerinde', marka(pg2) == son, marka(pg2))
         sekme(pg2, 'ogrenciler'); pg2.wait_for_selector('[data-test=ogrenci-tablosu]')
@@ -654,12 +658,12 @@ def senaryo_klasor(cikti):
         o.k('yerel kayıt dosyadakiyle aynı veri', bos_ld(idb_oku(pg2)['veri']) == bos_ld(onceki))
         # Başla (sonraki açılış): izin zaten verilmiş → kapı hiç görünmez
         pg2.reload(); pg2.wait_for_selector('html[data-hazir]')
-        o.k('izin zaten varsa kapı hiç görünmez', pg2.locator('[data-test=kapi]').count() == 0 and marka(pg2) == son)
+        expect(pg2.locator('[data-test=durum]')).to_contain_text('Klasöre kaydedildi'); o.k('izin zaten varsa klasöre yazmayı sürdürür', marka(pg2) == son)
     return o.sonuc
 
 
 def senaryo_izin(cikti):
-    """İzin verilmedi → kırmızı durum → "Kaydı aç" ile yazılıyor."""
+    """Yazma izni yeni açılışta düşer: panel sormadan açılır, "Klasöre de yaz" ile sürdürülür."""
     with Ortam('izin', cikti) as o:
         pg = o.sayfa()
         opfs_hazirla(pg); sec_klasor(pg)
@@ -670,25 +674,21 @@ def senaryo_izin(cikti):
         pg = o.sayfa()
         pg.evaluate("localStorage.setItem('t-izin', 'prompt'); localStorage.setItem('t-istek', 'denied')")
         pg.reload(); pg.wait_for_selector('html[data-hazir]')
-        o.k('sonraki açılışta kapı: "Kayıtlar açılsın mı?" [Başla]', 'Kayıtlar açılsın mı?' in pg.inner_text('[data-test=kapi]') and pg.locator('[data-test=kapi-dugme]').inner_text() == 'Başla' and 'İzin ver' in pg.inner_text('[data-test=kapi]'), pg.inner_text('[data-test=kapi]'))
-        o.ekran(pg, '01-kapi-sonraki')
-        pg.click('[data-test=kapi-dugme]')
-        expect(pg.locator('[data-test=kapi-mesaj]')).to_contain_text('İzin verilmedi')
-        o.k('izin verilmedi: kapı açık, çözümü söylüyor', 'İzin ver' in pg.inner_text('[data-test=kapi-mesaj]'))
-        o.ekran(pg, '02-kapi-izin-verilmedi')
-        pg.click('[data-test=kapi-atla]')
-        o.k('"Kaydetmeden bak": kayıtlar görünüyor', marka(pg) == 'Izinli Okul', marka(pg))
-        o.k('kırmızı durum "Klasöre kaydedilmiyor" + [Kaydı aç]', pg.inner_text('[data-test=durum]') == 'Klasöre kaydedilmiyor' and pg.locator('[data-test=kaydi-ac]').is_visible() and 'hata' in (pg.locator('[data-test=durum]').get_attribute('class') or ''))
-        o.ekran(pg, '03-kirmizi-durum')
+        o.k('sonraki açılışta soru yok, kayıtlar görünüyor', pg.locator('dialog').count() == 0 and marka(pg) == 'Izinli Okul', marka(pg))
+        o.k('sakin durum + [Klasöre de yaz]', pg.inner_text('[data-test=durum]') == 'Bu tarayıcıda saklandı' and pg.inner_text('[data-test=kaydi-ac]') == 'Klasöre de yaz' and 'hata' not in pg.locator('[data-test=durum]').get_attribute('class'), pg.inner_text('[data-test=durum]'))
+        pg.click('[data-test=kaydi-ac]')
+        expect(pg.locator('#toast')).to_contain_text('İzin verilmedi')
+        o.k('izin verilmedi: çözümü söylüyor', 'İzin ver\'e bas' in pg.inner_text('#toast'))
+        o.ekran(pg, '03-izinsiz')
         okul_yaz(pg, 'Sonradan Yazilan')
         pg.wait_for_timeout(900)
         o.k('izin yokken dosya değişmedi', dosya_kaydi(pg)['veri']['okul'] == 'Izinli Okul')
         o.k('değişiklik yerelde kirli', idb_oku(pg)['kirli'] is True)
         pg.evaluate("localStorage.removeItem('t-istek')")
         pg.click('[data-test=kaydi-ac]')
-        o.k('"Kaydı aç" sonrası kayıt dosyaya yazıldı', beklenen_dosya_okul(pg, 'Sonradan Yazilan', o, 'izin'))
+        o.k('"Klasöre de yaz" sonrası kayıt dosyaya yazıldı', beklenen_dosya_okul(pg, 'Sonradan Yazilan', o, 'izin'))
         expect(pg.locator('[data-test=durum]')).to_contain_text('Klasöre kaydedildi')
-        o.k('kırmızı durum ve düğme kayboldu', not pg.locator('[data-test=kaydi-ac]').is_visible())
+        o.k('düğme kayboldu', not pg.locator('[data-test=kaydi-ac]').is_visible())
         o.k('yerel kayıt temiz', idb_oku(pg)['kirli'] is False)
     return o.sonuc
 
@@ -807,7 +807,7 @@ def senaryo_apisiz(cikti):
         ctx = o.yeni_ctx()
         pg0 = ctx.new_page(); pg0.goto(f'http://127.0.0.1:{o.sunucu.port}/'); pg0.evaluate("localStorage.setItem('t-api', 'yok')"); pg0.close()
         pg = o.sayfa(ctx)
-        o.k('API yok: kapı çıkmıyor', pg.locator('[data-test=kapi]').count() == 0)
+        o.k('API yok: soru çıkmıyor', pg.locator('dialog').count() == 0)
         serit = pg.inner_text('[data-test=serit]')
         o.k('kalıcı uyarı: Chrome ya da Edge', 'Chrome ya da Edge' in serit and 'klasöre kendiliğinden kaydedemez' in serit, serit)
         o.k('uyarıda "Kayıt dosyasını indir" düğmesi', pg.locator('[data-test=kayit-indir]').inner_text() == 'Kayıt dosyasını indir')
@@ -852,7 +852,7 @@ def senaryo_iki_klasor(cikti):
         dizin_b, url_b = o.sunucu.kopya('b')
         pa = o.sayfa(); opfs_hazirla(pa); sec_klasor(pa); okul_yaz(pa, 'A Okulu'); beklenen_dosya_okul(pa, 'A Okulu', o, 'a')
         pb = o.sayfa(url=url_b); opfs_hazirla(pb)
-        o.k('ikinci klasör: ilk kez kapı (A\'nın kaydı sızmadı)', pb.locator('[data-test=kapi-dugme]').inner_text() == 'Klasörü seç' and marka(pb) == 'NSR Panel')
+        o.k('ikinci klasör: A\'nın kaydı sızmadı', marka(pb) == 'NSR Panel')
         sec_klasor(pb); okul_yaz(pb, 'B Okulu'); beklenen_dosya_okul(pb, 'B Okulu', o, 'b')
         pa.reload(); pa.wait_for_selector('html[data-hazir]')
         pb.reload(); pb.wait_for_selector('html[data-hazir]')

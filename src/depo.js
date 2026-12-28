@@ -102,7 +102,7 @@
     yerelKirli: false, yerelYaziyor: false, yerelSoz: null,
     zm: 0, yaziyor: false, tekrar: false, deneme: 0,
     cakisma: null,
-    engel: false,
+    engel: false, izinli: false,
     dinleyiciler: [],
   };
   function yay(d) { for (const f of S.dinleyiciler) { try { f(d); } catch (e) { console.error(e); } } }
@@ -164,7 +164,8 @@
   // ---------- klasör tutamacı ----------
   async function izinSor() {
     if (!S.R.tutamac) return 'yok';
-    try { return await S.R.tutamac.queryPermission({ mode: 'readwrite' }); } catch (e) { return 'prompt'; }
+    let p; try { p = await S.R.tutamac.queryPermission({ mode: 'readwrite' }); } catch (e) { p = 'prompt'; }
+    S.izinli = p === 'granted'; return p;
   }
   const yoksaNull = (e) => { if (e && e.name === 'NotFoundError') return null; throw e; };
   // kl: 'Dosyalar/Gelen' gibi alt klasör yolu ya da '' (kök)
@@ -313,8 +314,8 @@
     if (R.kirli) S.tekrar = true;
   }
 
-  // Klasöre yazılabilir mi? Deneme sitesinde klasör yok.
-  const KLASOR_OLUR = () => !!MOBIL || typeof globalThis.showDirectoryPicker === 'function' && !document.querySelector('meta[name="sinav-deneme"]');
+  // Klasöre yazılabilir mi? Deneme sitesinde ve tarayıcıdan açılan sürümde (yayin/web.mjs) klasör yok.
+  const KLASOR_OLUR = () => !!MOBIL || typeof globalThis.showDirectoryPicker === 'function' && !document.querySelector('meta[name="sinav-deneme"], meta[name="nsr-web"]');
 
   // ---------- dış API ----------
   const Depo = {
@@ -426,10 +427,19 @@
     yenidenDene() { if (S.cakisma) return Promise.resolve(); S.tekrar = false; return dosyaYaz(); },
     iz() { return S.R.iz || null; },
     izKoy(iz) { S.R.iz = iz; }, // sonraki kaydet() ile yazılır
+    // Klasör taşındıysa ya da adı değiştiyse kayıt eski yolun altında kalır. → [{anahtar, veri, zaman}], en yenisi önce
+    async baskaKayitlar() {
+      const db = await dbAc(), l = await new Promise((coz) => {
+        const c = [], i = db.transaction(DEPO, 'readonly').objectStore(DEPO).openCursor();
+        i.onsuccess = () => { const k = i.result; if (!k) { coz(c); return; } if (/^k:/.test(k.key) && k.key !== yolBilgi.anahtar && k.value && k.value.veri) c.push({ anahtar: k.key, veri: k.value.veri, zaman: k.value.zaman || '' }); k.continue(); };
+        i.onerror = () => coz(c);
+      });
+      return l.filter((x) => globalThis.Motor.veriDogrula(x.veri).tamam).sort((a, b) => (a.zaman < b.zaman ? 1 : -1));
+    },
     // Bu cihaza özgü küçük kayıtlar (eşitleme ayarı): klasöre yazılmaz, kopyalanan klasörle gitmez
     async ekOku(ad) { return idbOku(ad + ':' + yolBilgi.anahtar); },
     ekYaz(ad, v) { return idbIslem(ad + ':' + yolBilgi.anahtar, () => (v == null ? { sil: true } : { yaz: v })); },
-    bekleyen() { return !!(S.R.tutamac && S.R.kirli); },
+    bekleyen() { return !!(S.R.tutamac && S.izinli && S.R.kirli); },
     dinle(f) { S.dinleyiciler.push(f); },
 
     // API'siz tarayıcı: kayıt dosyası indirilir (sinav-kayit.txt)

@@ -30,7 +30,7 @@ def goruntu(pg, i, ad):  # basılan i. sayfanın A4 görüntüsü
 with sync_playwright() as p:
     b = tarayici_baslat(p); ctx = b.new_context(viewport={'width': 1366, 'height': 900}, device_scale_factor=2, locale='tr-TR', accept_downloads=True); ctx.add_init_script(BASLANGIC_JS)
     pg = ctx.new_page(); sayfa_izle(pg, konsol, ag, pen); pg.goto(url); pg.wait_for_selector('html[data-hazir]')
-    opfs_hazirla(pg); pg.click(T('kapi-dugme')); pg.wait_for_selector(T('sekme-ayarlar') + ':visible')
+    opfs_hazirla(pg); pg.click(T('sekme-ayarlar')); pg.click(T('klasor-sec')); pg.wait_for_function("/klasöre de yazılıyor/.test(document.querySelector('[data-test=kayit-yeri]').textContent)")
     pg.click(T('sekme-ayarlar')); pg.set_input_files(T('yedek-dosya'), str(CIKTI / 'okul.json')); pg.click(T('pencere-tamam'))
     pg.evaluate("location.hash = '#/sonuc/tytoturum'"); pg.wait_for_selector(T('yazdir'))
 
@@ -128,7 +128,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': 412, 'height': 860}, locale='tr-TR'); c.expose_function('__oku', lambda: depo['m']); c.expose_function('__yaz', lambda m: depo.update(m=m))
         c.add_init_script("(() => { let m = " + json.dumps(depo['m']) + "; window.NSRMobil = { surum: () => '1', kayitOku: () => m, kayitYaz: (x) => { m = x; window.__yaz(x); return true; }, kaydet: () => 'x', paylas() {}, yazdir() {} }; window.showDirectoryPicker = () => Promise.reject(new Error('uygulamada yok')); })()")
         g = c.new_page(); sayfa_izle(g, konsol, ag, pen); g.goto(url); g.wait_for_selector('html[data-hazir]'); return c, g
-    c, g = mobil(); k('mobil: klasör sorulmuyor', g.locator(T('kapi')).count() == 0); g.click(T('sekme-ayarlar')); g.fill(T('okul-ad'), 'Telefon Okulu'); expect(g.locator(T('durum'))).to_contain_text('Kaydedildi'); g.wait_for_timeout(500); c.close()
+    c, g = mobil(); k('mobil: klasör sorulmuyor', g.locator('dialog').count() == 0); g.click(T('sekme-ayarlar')); g.fill(T('okul-ad'), 'Telefon Okulu'); expect(g.locator(T('durum'))).to_contain_text('Kaydedildi'); g.wait_for_timeout(500); c.close()
     c, g = mobil(); k('mobil: tarayıcı belleği silinince kayıt telefondan geldi', g.inner_text(T('okul')) == 'Telefon Okulu', depo['m'][:120]); c.close(); b.close()
 konsol = [x for x in konsol if 'dosya bozuk' not in x]
 k('konsol hatası yok', not konsol, konsol[:4]); k('alert yok, ağ yalnız yerel', not pen and not ag, (pen, ag))

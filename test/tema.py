@@ -42,7 +42,6 @@ with sync_playwright() as p:
     # localStorage kapalı + file://
     c2 = b.new_context(color_scheme='dark', locale='tr-TR'); c2.add_init_script("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('kapalı', 'SecurityError'); } })")
     p2 = c2.new_page(); hata = []; p2.on('pageerror', lambda e: hata.append(str(e))); p2.goto((TESLIM / 'NSR Panel.html').as_uri()); p2.wait_for_selector('html[data-hazir]')
-    if p2.locator(T('kapi-atla')).count(): p2.click(T('kapi-atla'))
     ilk = tema(p2)[0]; p2.click(T('sekme-ayarlar')); p2.click(T('tema-acik')); k('file:// ve depo kapalıyken de çalışır', ilk == 'koyu' and tema(p2)[0] == 'acik' and not hata, (ilk, hata))
     b.close()
 k('konsol hatası yok', not konsol, konsol[:3]); sunucu.kapat(); sys.exit(0 if raporla({'t': S.liste}) else 1)

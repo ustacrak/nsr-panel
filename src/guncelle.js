@@ -13,6 +13,7 @@
   }
   // → yeni sürüm | null (yok) | elle bakılırken ulaşılamadıysa false
   async function kontrol(elle) {
+    if (document.querySelector('meta[name="nsr-web"]')) return null; // sitesinden açılan panel zaten en yenisidir
     const olmadi = elle ? false : null;
     if (!kok() || !navigator.onLine || document.querySelector('meta[name="sinav-deneme"]')) return olmadi;
     try {
