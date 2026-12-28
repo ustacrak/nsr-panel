@@ -20,9 +20,9 @@ Okullar için sınav paneli: öğrencileri salonlara yerleştirir, yoklamalı ot
 ![Beş tasarım](belge/tasarimlar.png)
 
 ## Kullanım
-[Son sürümden](../../releases/latest) `NSR-Panel.zip` dosyasını indir, klasöre çıkar, `NSR Panel.html` dosyasını aç. Ayrıntı: [KULLANIM.md](KULLANIM.md). Android için aynı yerde `NSR-Panel.apk` var.
+**[ustacrak.github.io/nsr-panel](https://ustacrak.github.io/nsr-panel/)**: indirmeden aç ya da indir (Windows, Mac, Linux için zip, Android için APK). Ayrıntı: [KULLANIM.md](KULLANIM.md).
 
-Chrome ve Edge klasöre kendiliğinden kaydeder. Firefox, Safari ve telefon tarayıcıları kaydı tarayıcıda tutar.
+Kayıtlar tarayıcıda durur. Chrome ve Edge istenirse panelin klasörüne de yazar.
 
 ## Geliştirme
 Bağımlılık kurulmaz; Node 22+ yeter.
@@ -53,12 +53,13 @@ mobil/derle.sh                      # Android uygulaması (Gradle'sız)
 | `src/esit.js`, `src/ag.js` | Cihazlar arası eşitleme: birleştirme kuralı; bağlantı, şifreleme, okuma yardımı |
 | `src/katilim.js` | Kim girdi, optik dosyası |
 | `src/depo.js` | Kayıt: tarayıcı deposu + klasör |
+| `src/paylas.js` | İndirme bağlantısını paylaşma |
 | `src/arayuz.js`, `src/tara.js` | Ekranlar |
 
 Gerçek öğrenci verisini depoya, hata kaydına ya da ekran görüntüsüne koyma. Testler uydurma adlar üretir.
 
 ## Sürüm çıkarma
-`surum.json` içindeki sürümü artır, `v1.2.3` biçiminde etiketle. GitHub Actions zip'i yayımlar ve `yayin` dalını günceller; açık paneller yeni sürümü görüp kullanıcıya sorar.
+`surum.json` içindeki sürümü artır, `v1.2.3` biçiminde etiketle. GitHub Actions zip'i yayımlar ve `yayin` dalını günceller; açık paneller yeni sürümü görüp kullanıcıya sorar. Aynı dal GitHub Pages'te indirme sayfası (`yayin/web/`) ve indirmeden açılan panel olarak durur.
 
 ## Lisans
 MIT. İçindeki kitaplıklar: [SheetJS](https://sheetjs.com) ve [jsQR](https://github.com/cozmo/jsQR), [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).

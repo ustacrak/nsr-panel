@@ -28,6 +28,7 @@
     return null;
   }
   function ac() {
+    setTimeout(() => { kutu.setSelectionRange(0, 0); kutu.scrollLeft = 0; }, 0); // adresin başı görünsün
     const kutu = h('input', { type: 'text', readonly: true, value: adres, 'aria-label': 'İndirme bağlantısı', 'data-test': 'paylas-adres', onclick: (e) => e.target.select() }), paylas = menu();
     return N().pencere({
       baslik: 'Paneli paylaş', tamam: 'Kapat', iptal: null, test: 'paylas',

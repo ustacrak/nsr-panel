@@ -263,6 +263,7 @@
     const ad = D.klasorAd(), acik = kayit.izin === 'granted';
     return h('div', { sinif: 'blok', 'data-test': 'kayit-yeri' }, h('h2', null, 'Kayıt yeri'),
       h('p', null, 'Her değişiklik kendiliğinden bu bilgisayara kaydedilir. Paneli hep aynı tarayıcıyla aç; başka tarayıcıda ya da bilgisayarda bu kayıtlar görünmez.'),
+      ui.kur ? h('button', { type: 'button', sinif: 'dugme', 'data-test': 'kur', onclick: async () => { const k = ui.kur; ui.kur = null; await k.prompt(); ciz(); } }, 'Bilgisayara kur') : null, // simgesi masaüstüne gelir
       kayit.apiVar ? h('p', { sinif: 'ipucu' }, acik ? 'Ayrıca klasöre de yazılıyor: ' + ad : ad ? 'Klasöre yazma izni bu açılışta verilmedi: ' + ad
         : 'İstersen paneli koyduğun klasörü (' + beklenenKlasor() + ') bir kez göster: kayıt o klasörle taşınır, Gelen klasörüne koyduğun dosyalar kendiliğinden okunur. Zorunlu değil.') : null,
       kayit.apiVar ? h('div', { sinif: 'eylemler' },
@@ -539,7 +540,7 @@
     if (!(sa && og && si)) {
       kok.append(h('ol', { sinif: 'rehber', 'data-test': 'rehber' },
         adim(1, sa, 'Salonları kur', sa ? 'Salonlara git' : 'Salon ekle', () => git('salonlar'), !sa),
-        adim(2, og, 'Öğrencileri Excel\'e yaz', og ? 'Listeye git' : 'Listeyi oku', () => { git('ogrenciler'); if (!og) listeKontrol('elle'); }, sa && !og, false, 'ogrenci-listesi.xlsx dosyasını doldurup kaydet, sonra Listeyi oku\'ya bas.'),
+        adim(2, og, 'Öğrenci listesini ver', og ? 'Listeye git' : 'Listeyi oku', () => { git('ogrenciler'); if (!og) listeKontrol('elle'); }, sa && !og, false, 'e-Okul\'dan indirdiğin sınıf listeleri olduğu gibi olur. Listeyi oku\'ya bas ya da dosyayı buraya sürükle.'),
         adim(3, si, 'Sınavı ekle', 'Yeni sınav', yeniSinavAc, sa && og && !si, !(sa && og))));
     }
     if (!si) return kok;
@@ -1635,7 +1636,8 @@
 
     const mesaj = ui.liste.mesaj;
     if (ld) kok.append(h('p', { 'data-test': 'liste-bilgi' }, h('strong', null, ld.ad), ' · ' + veri.ogrenciler.length + ' öğrenci · son okuma ' + zamanYaz(ld.okuma)));
-    else if (!veri.ogrenciler.length) kok.append(h('p', { 'data-test': 'liste-bos' }, kayit.izin === 'granted' && !globalThis.NSRMobil ? 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi Dosyalar içindeki Gelen klasörüne koy, buraya dön. İstersen ogrenci-listesi.xlsx dosyasını elle doldur.' : 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi buraya sürükle ya da Excel\'i oku düğmesiyle seç. Birden çok dosyayı birlikte seçebilirsin.'));
+    else if (!veri.ogrenciler.length) kok.append(h('p', { 'data-test': 'liste-bos' }, kayit.izin === 'granted' && !globalThis.NSRMobil ? 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi Dosyalar içindeki Gelen klasörüne koy, buraya dön. İstersen ogrenci-listesi.xlsx dosyasını elle doldur.' : 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi buraya sürükle ya da Excel\'i oku düğmesiyle seç. Birden çok dosyayı birlikte seçebilirsin.'),
+      h('p', null, h('button', { type: 'button', sinif: 'bag', 'data-test': 'bos-liste', onclick: () => indir('ogrenci-listesi.xlsx', new Blob([X.olustur([{ ad: 'Liste', genislikler: [14, 36, 10], satirlar: [['Okul No', 'Ad Soyad', 'Şube']], baslikSatiri: 0 }])])) }, 'Elle doldurmak için boş liste indir')));
     if (mesaj) kok.append(h('p', { sinif: 'hata-yazi', 'data-test': 'liste-mesaj' }, mesaj));
     kok.append(h('p', { sinif: 'ipucu' }, 'Öğrenci eklemek, silmek, şube değiştirmek için Excel\'i düzenleyip kaydet. ' + (kayit.izin === 'granted' && !globalThis.NSRMobil ? 'Panel kendiliğinden görür.' : 'Sonra Excel\'i yeniden oku düğmesine bas.')));
     if (ui.liste.hatalar.length) {
@@ -2045,5 +2047,6 @@
     globalThis.Ag.basla(); eskiKayitBak();
     globalThis.Guncelle.kontrol().then(guncelleGoster);
   }
+  if (WEB) window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ui.kur = e; if (veri && yol().ekran === 'ayarlar') ciz(); });
   basla();
 })();

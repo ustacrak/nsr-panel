@@ -6,6 +6,7 @@ on:
   pull_request:
 permissions:
   contents: write
+  pages: write
 jobs:
   derle:
     runs-on: ubuntu-latest
@@ -19,7 +20,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install openpyxl
       - run: node --test test/*.test.mjs
-      - run: node derle.mjs && python3 yayin/zip.py && node yayin/paket.mjs
+      - run: node derle.mjs && python3 yayin/zip.py && node yayin/paket.mjs && node yayin/web.mjs
       - name: Etiket ile surum.json aynı mı
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "v$(node -p "require('./surum.json').surum")" = "$GITHUB_REF_NAME"
@@ -37,3 +38,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/NSR-Panel.zip $(ls dist/NSR-Panel.apk 2>/dev/null) --generate-notes
           cd dist/guncelleme && git init -q -b yayin && git add . && git -c user.name=yayin -c user.email=yayin@users.noreply.github.com commit -qm "$GITHUB_REF_NAME"
           git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" yayin
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true # Actions'ın kendi itmesi Pages'i her zaman tetiklemez

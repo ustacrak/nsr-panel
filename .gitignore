@@ -15,3 +15,4 @@ yayin/compose.yaml
 yayin/nginx.conf
 yayin/site.mjs
 yayin/yayinla.sh
+.claude/

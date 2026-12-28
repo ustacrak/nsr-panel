@@ -9,16 +9,21 @@
 Klasörün tamamını birlikte taşı. İçinde öğrenci adları vardır, herkese açık yere koyma.
 
 ## Açılış
-1. Zip geldiyse önce **klasöre çıkar**. Masaüstü'nde kendi klasörü içinde dursun.
-2. `NSR Panel.html` dosyasını **Chrome ya da Edge** ile aç, **Klasörü seç**'e bas, bu klasörü seç, tarayıcı sorunca **İzin ver**'e bas (seçili gelen düğme "İzin Verme"dir, dikkat).
-3. Sonraki açılışlarda yalnız **Başla** → **İzin ver**. Her değişiklik klasöre kendiliğinden kaydedilir.
+**İndirmeden:** paylaşılan sayfada **Hemen aç**. Bir kez açıldıktan sonra internetsiz de çalışır, hep en yeni sürümdür.
 
-**Firefox ve Safari** klasöre yazamaz: bilgiler o tarayıcıda saklanır. **Klasörü oku** ile Gelen klasöründekiler alınır, hazırlanan dosyalar İndirilenler'e iner. Bilgisayar değiştirmeden önce **Kayıt dosyasını indir**, inen dosyayı `Sistem/Kayit` içine koy.
+**İndirerek:** zip'i **klasöre çıkar**, `NSR Panel.html` dosyasını Chrome ya da Edge ile aç. Klasör seçmen gerekmez.
 
-**Ayarlar → Görünüm**: açık, koyu ya da cihazla aynı. Yalnız o cihazı etkiler, kâğıtlar hep beyaz basılır.
+Her değişiklik kendiliğinden o bilgisayardaki tarayıcıya kaydedilir. Bu yüzden:
+- Paneli hep **aynı tarayıcıyla** aç.
+- Tarayıcı verilerini silmeden ya da bilgisayar değiştirmeden önce **Ayarlar → Yedek indir**.
+- İndirdiğin paneli başka klasöre taşırsan, açılışta **Buraya getir** ile kaydını alırsın.
+
+**Klasöre de yazsın istersen** (isteğe bağlı, Chrome ve Edge): **Ayarlar → Kayıt yeri → Klasör göster**, panelin klasörünü seç, tarayıcı sorunca **İzin ver**'e bas (seçili gelen düğme "İzin Verme"dir). Kayıt klasörle taşınır, `Dosyalar/Gelen` içine koydukların kendiliğinden okunur. Tarayıcı bu izni her açılışta yeniden ister: üstteki **Klasöre de yaz**.
+
+**Başkasına göndermek için:** **Ayarlar → Paneli paylaş**. Karekod, WhatsApp ya da bağlantı. Kayıtların gitmez, yalnız programın adresi gider.
 
 ## Öğrenci listesi
-e-Okul'dan sınıf listelerini Excel olarak indir (`OOG01001R020…XLS`), olduğu gibi `Dosyalar/Gelen` içine koy. Hepsi birlikte okunur. Yeni liste gelince eskisini sil. e-Okul yoksa `ogrenci-listesi.xlsx` dosyasını doldur.
+e-Okul'dan sınıf listelerini Excel olarak indir (`OOG01001R020…XLS`), olduğu gibi panele sürükle ya da **Öğrenciler → Excel'i oku** ile seç; birden çok dosyayı birlikte verebilirsin. e-Okul yoksa **Elle doldurmak için boş liste indir**. (Klasör gösterdiysen `Dosyalar/Gelen` içine koyman yeter.)
 
 ## Sınav
 1. **Salonlar**: bir salon çiz, **Çoğalt** ile diğerlerini oluştur.
@@ -87,7 +92,8 @@ Okulun kendi optik okuyucusunun `.txt` dosyası da **Optik okuyucu dosyası yük
 - Dosyayla taşımak hâlâ olur: telefonda **PDF paylaş**, bilgisayarda Ayarlar → **Yedek indir**.
 
 ## Sorun olursa
-- **Klasöre kaydedilmiyor**: üstteki düğmeye bas. Panel zip'in içinden ya da doğrudan Masaüstü'nden açıldıysa klasöre taşı.
+- **Kayıtlarım yok**: başka tarayıcıyla ya da başka klasörden açmış olabilirsin. Eskisiyle aç, **Ayarlar → Yedek indir**, burada **Yedek yükle**.
+- **Klasöre kaydedilmiyor**: üstteki düğmeye bas. Panel doğrudan Masaüstü'nde duruyorsa kendi klasörüne taşı.
 - **Kâğıt okunmuyor**: dört köşedeki siyah kareler ve QR karede olsun, üstüne gölge düşmesin.
-- **Bilgisayar değişti**: klasörün tamamını kopyala.
+- **Bilgisayar değişti**: eskisinde **Yedek indir**, yenisinde **Yedek yükle**. Klasöre de yazıyorsan klasörü kopyalaman yeter.
 - **Cihazlar bağlanmıyor**: ikisi aynı Wi-Fi'da ve telefonda uygulama açık mı bak. Okul ağı cihazları birbirinden ayırıyorsa telefonun kişisel erişim noktasını (hotspot) aç, bilgisayarı ona bağla, telefonda **Yeni cihaz ekle**'ye basıp çıkan kodu yaz.
