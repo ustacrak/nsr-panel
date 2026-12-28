@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   // Cihaza özgü alanlar: o bilgisayarın klasöründeki Excel ve taramalar
-  const YEREL = ['bicim', 'listeDosya', 'listeHaric', 'okunanTaramalar'], KOL = ['ogrenciler', 'salonlar', 'sablonlar', 'oturumlar'], AYRI = ['optik', 'yoklama', 'baski', 'formlar'];
+  const YEREL = ['bicim', 'listeDosya', 'listeHaric', 'okunanTaramalar'], KOL = ['ogrenciler', 'salonlar', 'sablonlar', 'oturumlar', 'kimlikler'], AYRI = ['optik', 'yoklama', 'baski', 'formlar'];
   const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const kopya = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
   const yeni = () => ({ v: 1, saat: '', k: {} });
@@ -35,6 +35,7 @@
     for (const x of veri.ogrenciler) m.set('g|' + x.no, x);
     for (const x of veri.salonlar) m.set('l|' + x.id, x);
     for (const x of veri.sablonlar || []) m.set('f|' + x.id, x);
+    for (const no of Object.keys(veri.kimlikler || {})) m.set('t|' + no, veri.kimlikler[no]);
     for (const a of ['ogrenciler', 'salonlar']) if (veri[a].length) m.set('s|' + a, veri[a].map((x) => (a === 'ogrenciler' ? x.no : x.id)));
     for (const o of veri.oturumlar) {
       const b = 'o|' + o.id + '|', y = o.yoklama || {};
@@ -71,6 +72,7 @@
     if (t === 'g') return nesne(v) && v.no != null && v.ad != null;
     if (t === 'l') return nesne(v) && !!v.id && Array.isArray(v.hucreler) && v.satir > 0 && v.sutun > 0 && v.hucreler.length === v.satir * v.sutun;
     if (t === 'f') return nesne(v) && !!v.id && Array.isArray(v.alanlar) && typeof v.ref === 'string';
+    if (t === 't') return nesne(v);
     if (t === 's') return Array.isArray(v);
     if (t === 'a') return !['turler', 'dersler'].includes(yol.slice(2)) || Array.isArray(v);
     if (t === 'o') return c === 'plan' ? nesne(v) && !!v.id && Array.isArray(v.salonIds) && Array.isArray(v.sinavlar) && nesne(v.ayar) : nesne(v) && (c !== 'op' || Array.isArray(v.c));
@@ -80,6 +82,7 @@
   function koy(veri, yol, v) {
     const p = yol.split('|'), t = p[0];
     if (t === 'a') { if (v === undefined) delete veri[p[1]]; else veri[p[1]] = yedir(veri[p[1]], v); return true; }
+    if (t === 't') { const k = (veri.kimlikler = veri.kimlikler || {}), no = p.slice(1).join('|'); if (v === undefined) delete k[no]; else k[no] = v; return true; }
     if (t === 's') {
       if (!v || !veri[p[1]]) return true;
       const sira = new Map(v.map((x, i) => [x, i])), al = (x) => { const i = sira.get(p[1] === 'ogrenciler' ? x.no : x.id); return i === undefined ? Infinity : i; };

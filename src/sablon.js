@@ -322,5 +322,5 @@
     for (const a of sablon.alanlar) if (a.tur === 'cevap') { b.set(a.ad, (b.get(a.ad) || 0) + (a.ters ? a.sutun : a.satir)); sik = a.ters ? a.satir : a.sutun; }
     return { sik, bolumler: [...b].map(([ad, soru]) => ({ ad, soru })) };
   }
-  globalThis.Sablon = { hazirla, kucult, yukle, izgaraBul, satirKutusu, H, homografi, carpit, pik, egri, halka, koyulastir, merkez, form, duzIsik };
+  globalThis.Sablon = { hazirla, kucult, yukle, izgaraBul, satirKutusu, H, homografi, carpit, pik, egri, halka, koyulastir, merkez, form, duzIsik, bosalt, koyuluk };
 })();

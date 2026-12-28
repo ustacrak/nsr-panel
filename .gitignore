@@ -16,3 +16,6 @@ yayin/nginx.conf
 yayin/site.mjs
 yayin/yayinla.sh
 .claude/
+# alıcının gizli ortam dosyası ve gelen veriler
+yayin/katki/.env
+yayin/katki/veri/

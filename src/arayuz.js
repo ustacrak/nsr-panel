@@ -105,16 +105,16 @@
     const d = kayit.durum;
     let metin = '', kirmizi = false;
     if (d === 'kaydediliyor') metin = 'Kaydediliyor…';
-    else if (d === 'kaydedildi') metin = (globalThis.NSRMobil ? 'Kaydedildi' : 'Klasöre kaydedildi') + (kayit.zaman ? ' ' + saatYaz(kayit.zaman) : '');
+    else if (d === 'kaydedildi') metin = (globalThis.NSRMobil ? 'Kaydedildi' : D.tekDosya() ? 'Dosyaya kaydedildi' : 'Klasöre kaydedildi') + (kayit.zaman ? ' ' + saatYaz(kayit.zaman) : '');
     else if (d === 'yazilamadi') { metin = globalThis.NSRMobil ? 'Kaydedilemedi' : 'Klasöre kaydedilmiyor'; kirmizi = true; }
     else if (d === 'cakisma') { metin = 'Kayıtlar çakıştı'; kirmizi = true; }
     else if (d === 'yerel') metin = 'Bu tarayıcıda saklandı';
     e.textContent = metin;
     e.className = 'durum' + (kirmizi ? ' hata' : '');
     const kb = $('#kaydi-ac');
-    kb.hidden = !(kayit.apiVar && (d === 'yazilamadi' || (d === 'yerel' && D.klasorAd()))) || !!globalThis.NSRMobil && d !== 'yazilamadi';
+    kb.hidden = !((kayit.apiVar || D.tekDosya()) && (d === 'yazilamadi' || (d === 'yerel' && D.klasorAd()))) || !!globalThis.NSRMobil && d !== 'yazilamadi';
     kb.className = 'dugme kucuk' + (d === 'yazilamadi' ? ' hata-dugme' : '');
-    kb.textContent = d === 'yerel' ? 'Klasöre de yaz' : klasorYok() ? 'Klasörü göster' : 'Yeniden dene';
+    kb.textContent = d === 'yerel' ? (D.tekDosya() ? 'Dosyaya da yaz' : 'Klasöre de yaz') : klasorYok() ? 'Klasörü göster' : 'Yeniden dene';
     $('#cakisma-bag').hidden = d !== 'cakisma';
     const serit = $('#serit');
     serit.hidden = !(kayit.hazir && !kayit.apiVar) || !!globalThis.NSRMobil || WEB;
@@ -159,7 +159,7 @@
     }
   }
   D.dinle((d) => {
-    if (!kayit.apiVar) kayit.durum = 'yerel';
+    if (!kayit.apiVar && !D.tekDosya()) kayit.durum = 'yerel';
     else if (d.tur === 'yazilamadi' && izinSorunu(d.hata)) { kayit.durum = 'yerel'; kayit.izin = 'yok'; } // klasör yok ya da izin verilmedi: kayıt tarayıcıda, sorun değil
     else {
       kayit.durum = d.tur;
@@ -167,7 +167,7 @@
     }
     kayit.hata = d.hata || null;
     durumGuncelle();
-    if (d.tur === 'cakisma' && kayit.apiVar && !kayit.engel) cakismaSor();
+    if (d.tur === 'cakisma' && (kayit.apiVar || D.tekDosya()) && !kayit.engel) cakismaSor();
     if (d.tur === 'yazilamadi' && kayit.apiVar && !izinSorunu(d.hata)) { bildir(yazmaSebebi(d.hata)); ui.yazmaHatasi = true; }
     if (d.tur === 'kaydedildi' && ui.yazmaHatasi) { ui.yazmaHatasi = false; bildir('Klasöre kaydedildi.'); }
   });
@@ -212,8 +212,10 @@
   }
 
   // Klasör seçildi ya da yazma izni istendi (Ayarlar → Kayıt yeri, üstteki düğme)
-  async function sonucIsle(r) {
+  // sessiz: hoca başka bir şeye tıklarken izin geldi, ekranı yerinden oynatma
+  async function sonucIsle(r, sessiz) {
     if (!r.tamam) {
+      if (r.neden === 'DOSYA_VAZGECILDI') return false; // pencereyi kapattı: kayıt tarayıcıda sürüyor
       let m = 'İzin verilmedi. Tarayıcı sorunca İzin ver\'e bas (seçili gelen "İzin Verme" değil).';
       if (r.neden === 'YANLIS_KLASOR') m = 'Seçtiğin klasörde ' + D.htmlAd + ' yok. "' + beklenenKlasor() + '" klasörünü seç.';
       else if (r.neden === 'VAZGECILDI') m = yerSorunu() || 'Klasör açılmadı. "' + beklenenKlasor() + '" klasörünü seç, sonra çıkan soruda İzin ver\'e bas (seçili gelen "İzin Verme" değil).';
@@ -229,8 +231,8 @@
       if (r.veri && r.veri !== veri) { veri = r.veri; renkleriHazirla(); }
       kayit.durum = r.kirli ? 'kaydediliyor' : (r.zaman ? 'kaydedildi' : '');
       if (r.zaman && !r.kirli) kayit.zaman = r.zaman;
-      baslikGuncelle();
-      ciz({ gezin: true });
+      baslikGuncelle(); durumGuncelle();
+      if (!sessiz) ciz({ gezin: true }); else if (yol().ekran === 'ayarlar') ciz();
     }
     listeKontrol('acilis').then(() => globalThis.Tara.gelenKontrol());
     return true;
@@ -257,6 +259,13 @@
     }
     return '';
   }
+  const klasorlu = () => kayit.izin === 'granted' && !globalThis.NSRMobil && !D.tekDosya(); // Gelen klasörü okunabiliyor
+  // Tek onay: ad ve yer hazır gelir, hoca yalnız Kaydet'e basar
+  const dosyayaYaz = async () => sonucIsle(await D.dosyaSec('NSR-Panel-kayit-' + bugun() + '.txt'));
+  // Önceki açılışta dosya ya da klasör seçilmişti; tarayıcı izni her açılışta yeniden ister ve bunun için bir tıklama bekler: ilk tıklamada sorulur
+  function izinIlkTikta() {
+    document.addEventListener('click', async (e) => { if (kayit.izin === 'granted' || (e.target.closest && e.target.closest('[data-test=kaydi-ac], [data-test=klasor-izin], [data-test=klasor-sec], [data-test=dosya-sec]'))) return; const r = await D.izinIste(); if (r.tamam) sonucIsle(r, true); }, { once: true, capture: true });
+  }
   // Ayarlar → Kayıt yeri. Kayıt hep bu tarayıcıda durur; klasör isteğe bağlı ikinci yerdir.
   function kayitBolumu() {
     if (globalThis.NSRMobil) return null;
@@ -264,11 +273,12 @@
     return h('div', { sinif: 'blok', 'data-test': 'kayit-yeri' }, h('h2', null, 'Kayıt yeri'),
       h('p', null, 'Her değişiklik kendiliğinden bu bilgisayara kaydedilir. Paneli hep aynı tarayıcıyla aç; başka tarayıcıda ya da bilgisayarda bu kayıtlar görünmez.'),
       ui.kur ? h('button', { type: 'button', sinif: 'dugme', 'data-test': 'kur', onclick: async () => { const k = ui.kur; ui.kur = null; await k.prompt(); ciz(); } }, 'Bilgisayara kur') : null, // simgesi masaüstüne gelir
-      kayit.apiVar ? h('p', { sinif: 'ipucu' }, acik ? 'Ayrıca klasöre de yazılıyor: ' + ad : ad ? 'Klasöre yazma izni bu açılışta verilmedi: ' + ad
-        : 'İstersen paneli koyduğun klasörü (' + beklenenKlasor() + ') bir kez göster: kayıt o klasörle taşınır, Gelen klasörüne koyduğun dosyalar kendiliğinden okunur. Zorunlu değil.') : null,
-      kayit.apiVar ? h('div', { sinif: 'eylemler' },
-        ad && !acik ? h('button', { type: 'button', sinif: 'dugme', 'data-test': 'klasor-izin', onclick: async () => sonucIsle(await D.izinIste()) }, 'Klasöre de yaz') : null,
-        h('button', { type: 'button', sinif: ad ? 'bag' : 'dugme', 'data-test': 'klasor-sec', onclick: async () => sonucIsle(await D.klasorSec()) }, ad ? 'Başka klasör seç' : 'Klasör göster')) : null);
+      ad ? h('p', { sinif: 'ipucu', 'data-test': 'kayit-ek' }, (acik ? 'Ayrıca ' + (D.tekDosya() ? 'dosyaya da' : 'klasöre de') + ' yazılıyor: ' : 'Yazma izni bu açılışta verilmedi: ') + ad)
+        : D.dosyaVar() ? h('p', { sinif: 'ipucu' }, 'Bilgisayarda dosya olarak da dursun istersen düğmeye bas, açılan pencerede yalnız Kaydet\'e bas. Adı ve yeri (Belgeler) hazır gelir, sonraki değişiklikler aynı dosyaya kendiliğinden yazılır.') : null,
+      h('div', { sinif: 'eylemler' },
+        ad && !acik ? h('button', { type: 'button', sinif: 'dugme', 'data-test': 'klasor-izin', onclick: async () => sonucIsle(await D.izinIste()) }, D.tekDosya() ? 'Dosyaya da yaz' : 'Klasöre de yaz') : null,
+        !ad && D.dosyaVar() ? h('button', { type: 'button', sinif: 'dugme', 'data-test': 'dosya-sec', onclick: dosyayaYaz }, 'Dosyaya da kaydet') : null,
+        kayit.apiVar ? h('button', { type: 'button', sinif: 'bag', 'data-test': 'klasor-sec', onclick: async () => sonucIsle(await D.klasorSec()) }, ad && !D.tekDosya() ? 'Başka klasör seç' : 'Bunun yerine klasör göster') : null));
   }
   // Panel yeni bir yerde boş açıldı ama bu tarayıcıda eski yerindeki kaydı duruyor: getirmeyi öner
   const bosMu = (v) => !v.ogrenciler.length && !v.salonlar.length && !v.oturumlar.length;
@@ -996,16 +1006,25 @@
   // SONUÇ
   // =====================================================================
   async function optikYazdir(o) {
-    let salon = '';
+    let salon = '', n = 1;
     const say = (id) => o.yerlesim.atamalar.filter((a) => !id || a.salonId === id).length;
+    const sigar = (k) => o.sinavlar.every((s) => K.optik(Object.assign({}, formAl(s), k > 1 ? { sayfada: k } : null)));
     const form = o.sinavlar.map((s) => { const f = formAl(s); return h('li', null, s.ad + ': ' + f.bolumler.map((b) => b.ad + ' ' + b.soru).join(', ')); });
+    const secim = h('div', null), ciz = () => {
+      const yaprak = o.yerlesim.salonlar.filter((s) => !salon || s.id === salon).reduce((t, s) => t + Math.ceil(say(s.id) / n), 0) + 3 * o.sinavlar.length;
+      secim.replaceChildren(h('div', { sinif: 'secenekler', role: 'group', 'aria-label': 'Bir sayfaya kaç optik' }, [1, 2, 3, 4].map((k) => h('button', { type: 'button', sinif: 'sec' + (n === k ? ' secili' : ''), disabled: !sigar(k), 'aria-pressed': String(n === k), 'data-test': 'optik-sayfada-' + k, onclick: () => { n = k; ciz(); } }, k === 1 ? '1 (tam sayfa)' : String(k)))),
+        h('p', { sinif: 'ipucu', 'data-test': 'optik-kagit' }, yaprak + ' yaprak kâğıt çıkar.' + (n > 1 ? ' Kesme çizgisinden kes. Yatay ya da dikey ayarlaman gerekmez, formlar kâğıda kendiliğinden yerleşir.' : '')),
+        [2, 3, 4].some((k) => !sigar(k)) ? h('p', { sinif: 'ipucu' }, 'Seçilemeyenlere bu sınavın soruları sığmıyor: yuvarlaklar doldurulamayacak kadar küçülürdü.') : '');
+    };
+    ciz();
     const ok = await pencere({
       baslik: 'Optik form yazdır', tamam: 'Yazdır', test: 'optik-yazdir',
       govde: h('div', null, h('ul', { sinif: 'ikincil' }, form), h('p', { sinif: 'ipucu' }, 'Soru sayılarını sınavı düzenlerken değiştirebilirsin. Her forma öğrencinin adı ve salonu basılır; sona üç yedek eklenir.'),
-        alan('Hangi salonlar?', h('select', { 'data-test': 'optik-salon', onchange: (e) => { salon = e.target.value; } },
-          h('option', { value: '' }, 'Hepsi (' + say('') + ' form)'), o.yerlesim.salonlar.map((s) => h('option', { value: s.id }, s.ad + ' (' + say(s.id) + ' form)'))))),
+        alan('Hangi salonlar?', h('select', { 'data-test': 'optik-salon', onchange: (e) => { salon = e.target.value; ciz(); } },
+          h('option', { value: '' }, 'Hepsi (' + say('') + ' form)'), o.yerlesim.salonlar.map((s) => h('option', { value: s.id }, s.ad + ' (' + say(s.id) + ' form)')))),
+        h('p', { sinif: 'alan-ad' }, 'Bir sayfaya kaç optik?'), secim),
     });
-    if (ok) yazdirKur(o, 'optik', salon);
+    if (ok) yazdirKur(o, 'optik', salon, n);
   }
   // Kâğıdın görünüşü: beş küçük önizleme; renksiz yazıcıda da ayırt edilir
   function tasarimSecici() {
@@ -1287,7 +1306,7 @@
   // ---------- optik form ----------
   // Şıkların tamamı tek resim: 600 sayfada aynısı kullanılır, tarayıcı yavaşlamaz
   function formResmi(form, yedek) {
-    const d = K.optik(form), harf = 'ABCDE', RENK = '#b5564e';
+    const d = K.optik(form), harf = 'ABCDE', RENK = '#b5564e', B = d.buyut;
     const yaz = (x, y, s, oz) => svg('text', Object.assign({ x, y, 'font-size': 2.5, 'text-anchor': 'middle', fill: '#c4857f', 'font-family': 'Arial, sans-serif' }, oz), s);
     let yol = ''; // bütün yuvarlaklar tek çizgi, bir sıranın harfleri tek yazı: yüzlerce sayfa hızlı basılsın
     const daire = (x, y, r) => { yol += 'M' + (x - r).toFixed(2) + ' ' + y.toFixed(2) + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0'; };
@@ -1295,17 +1314,17 @@
     const s = svg('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 210 297', width: '210mm', height: '297mm' });
     d.basliklar.forEach((b) => s.append(
       svg('rect', { x: b.x + 0.5, y: b.y + 0.2, width: d.sutunEn - 2, height: d.adim * 1.05, fill: '#f0d9d6' }),
-      yaz(b.x + 2, b.y + d.adim * 0.78, form.bolumler[b.bolum].ad, { 'text-anchor': 'start', fill: '#000', 'font-size': 3, 'font-weight': 700 })));
+      yaz(b.x + 2, b.y + d.adim * 0.78, form.bolumler[b.bolum].ad, { 'text-anchor': 'start', fill: '#000', 'font-size': 3 * B, 'font-weight': 700 })));
     d.sorular.forEach((q) => {
-      s.append(yaz(q.x + 5.2, q.y + 1, String(q.no), { 'text-anchor': 'end', fill: '#000', 'font-size': 2.9 }));
+      s.append(yaz(q.x + d.noX, q.y + B, String(q.no), { 'text-anchor': 'end', fill: '#000', 'font-size': 2.9 * B }));
       const xs = Array.from({ length: form.sik }, (_, i) => q.x + d.sikX(i));
       xs.forEach((x) => daire(x, q.y, d.r));
-      s.append(harfler(xs, q.y + 0.9, harf.slice(0, form.sik)));
+      s.append(harfler(xs, q.y + 0.9 * B, harf.slice(0, form.sik), { 'font-size': 2.5 * B }));
     });
-    s.append(yaz(K.KITAPCIK.x - 4, K.KITAPCIK.y + 1.1, 'Kitapçık türü', { 'text-anchor': 'end', fill: '#000', 'font-size': 3.2 }));
-    const kx = [0, 1, 2, 3].map((i) => K.KITAPCIK.x + i * K.KITAPCIK.ara);
-    kx.forEach((x) => daire(x, K.KITAPCIK.y, 1.95));
-    s.append(harfler(kx, K.KITAPCIK.y + 0.9, K.KITAPCIK.harf));
+    const kt = K.kitapcik(form), kx = [0, 1, 2, 3].map((n) => kt.x + n * kt.ara);
+    s.append(yaz(kt.x - kt.r - 2, kt.y + 1.1 * B, 'Kitapçık türü', { 'text-anchor': 'end', fill: '#000', 'font-size': 3.2 * Math.min(B, 1.3) }));
+    kx.forEach((x) => daire(x, kt.y, kt.r));
+    s.append(harfler(kx, kt.y + 0.9 * B, K.KITAPCIK.harf, { 'font-size': 2.5 * B }));
     if (yedek) {
       const N = K.NO_IZGARA;
       s.append(yaz(N.x + (N.hane - 1) * N.dx / 2, N.y - 4.4, 'Öğrenci no (sola yaslı)', { fill: '#000', 'font-size': 2.9 }));
@@ -1324,6 +1343,16 @@
         h('div', { sinif: 'o-bilgi' }, a ? [satir('No', a.no), satir('Sınıf', a.sube), salonAd ? satir('Salon', salonAd + ' / ' + a.yerNo) : null] : satir('Sınıf', '………')),
         h('div', { sinif: 'o-sinav' }, [veri.okul, sinav.ad, gunTam(o.tarih)].filter(Boolean).join(' · '))),
       h('div', { sinif: 'b-yapan' }, YAPAN));
+  }
+  // Küçük formları bir A4'e dizer, arasına kesme çizgisi koyar. Sayfa hep dikeydir, gerekiyorsa formlar yan durur
+  function cokluSayfa(n, formlar) {
+    const k = K.KUCUK[n];
+    return h('section', { sinif: 'sayfa coklu', 'data-test': 'sayfa-coklu' }, formlar.map((f, i) => {
+      if (!f) return null;
+      const [x, y] = k.hucre[i]; f.className = 'okunur optik o-kucuk o-' + n + 'li'; f.style.transform = 'translate(' + (x + (k.yan ? K.BOY * k.olcek : 0)) + 'mm,' + y + 'mm)' + (k.yan ? ' rotate(90deg)' : '') + ' scale(' + k.olcek + ')';
+      return f;
+    }), [...new Set(k.hucre.map((c) => c[1]))].filter((y) => y > 0).map((y) => h('i', { sinif: 'kes', stil: { left: 0, right: 0, top: y + 'mm', borderTopWidth: '.2mm' } })),
+    [...new Set(k.hucre.map((c) => c[0]))].filter((x) => x > 0).concat(n === 3 ? [35 + K.BOY * k.olcek] : []).map((x) => h('i', { sinif: 'kes', stil: { top: 0, bottom: 0, left: x + 'mm', borderLeftWidth: '.2mm' } })));
   }
   // Sınavın optik formu yoksa türüne göre hazır düzen
   function formAl(s) {
@@ -1394,7 +1423,8 @@
   }
 
   // salonId: yalnız optikte, tek salonun formları
-  function yazdirKur(o, tur, salonId) {
+  // sayfada: yalnız optikte, bir A4'e kaç form
+  function yazdirKur(o, tur, salonId, sayfada) {
     const y = o.yerlesim;
     const kap = $('#yazdir');
     const cokSinav = o.sinavlar.length > 1;
@@ -1410,16 +1440,23 @@
       }
     }
     if (tur === 'optik') {
-      const formlar = new Map();
+      const formlar = new Map(), tek = new Map(), n = sayfada > 1 ? sayfada : 1;
       for (const s of o.sinavlar) {
         s.form = formAl(s);
-        if (!K.optik(s.form)) { bildir(s.ad + ': sorular bir sayfaya sığmıyor.'); return; }
-        const oz = KT.formKaydet(o, s);
-        formlar.set(s.id, [s, oz, formResmi(s.form, false)]);
+        if (!K.optik(Object.assign({}, s.form, n > 1 ? { sayfada: n } : null))) { bildir(s.ad + ': sorular bir sayfaya sığmıyor.'); return; }
+        const f = n > 1 ? Object.assign({}, s.form, { sayfada: n }) : s.form;
+        formlar.set(s.id, [s, KT.formKaydet(o, s, n), formResmi(f, false)]);
+        tek.set(s.id, n > 1 ? KT.formKaydet(o, s) : formlar.get(s.id)[1]);
       }
-      for (const a of y.atamalar) if (!salonId || a.salonId === salonId) sayfalar.push(baskiOptik(o, ...formlar.get(a.sinavId), a, salonAd.get(a.salonId)));
-      // her sınav için üç yedek: listede olmayan ya da formunu bozan öğrenciye
-      for (const [s, oz] of formlar.values()) { const r = formResmi(s.form, true); for (let i = 0; i < 3; i++) sayfalar.push(baskiOptik(o, s, oz, r, null)); }
+      const kisi = (a) => baskiOptik(o, ...formlar.get(a.sinavId), a, salonAd.get(a.salonId));
+      for (const sl of y.salonlar) {
+        const l = y.atamalar.filter((a) => a.salonId === sl.id && (!salonId || a.salonId === salonId));
+        if (n === 1) { l.forEach((a) => sayfalar.push(kisi(a))); continue; }
+        // Deste kesilip parçalar üst üste konunca sıra bozulmasın: aynı köşeden çıkanlar art arda gelir
+        const yaprak = Math.ceil(l.length / n); for (let i = 0; i < yaprak; i++) sayfalar.push(cokluSayfa(n, Array.from({ length: n }, (_, k) => (l[k * yaprak + i] ? kisi(l[k * yaprak + i]) : null))));
+      }
+      // her sınav için üç yedek (hep tam sayfa: numara ızgarası küçük forma sığmaz): listede olmayan ya da formunu bozan öğrenciye
+      for (const [s] of formlar.values()) { const r = formResmi(s.form, true); for (let i = 0; i < 3; i++) sayfalar.push(baskiOptik(o, s, tek.get(s.id), r, null)); }
     }
     if (istenen('sube')) {
       const subeler = new Map();
@@ -1636,10 +1673,10 @@
 
     const mesaj = ui.liste.mesaj;
     if (ld) kok.append(h('p', { 'data-test': 'liste-bilgi' }, h('strong', null, ld.ad), ' · ' + veri.ogrenciler.length + ' öğrenci · son okuma ' + zamanYaz(ld.okuma)));
-    else if (!veri.ogrenciler.length) kok.append(h('p', { 'data-test': 'liste-bos' }, kayit.izin === 'granted' && !globalThis.NSRMobil ? 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi Dosyalar içindeki Gelen klasörüne koy, buraya dön. İstersen ogrenci-listesi.xlsx dosyasını elle doldur.' : 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi buraya sürükle ya da Excel\'i oku düğmesiyle seç. Birden çok dosyayı birlikte seçebilirsin.'),
+    else if (!veri.ogrenciler.length) kok.append(h('p', { 'data-test': 'liste-bos' }, klasorlu() ? 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi Dosyalar içindeki Gelen klasörüne koy, buraya dön. İstersen ogrenci-listesi.xlsx dosyasını elle doldur.' : 'e-Okul\'dan indirdiğin sınıf listelerini (Excel) olduğu gibi buraya sürükle ya da Excel\'i oku düğmesiyle seç. Birden çok dosyayı birlikte seçebilirsin.'),
       h('p', null, h('button', { type: 'button', sinif: 'bag', 'data-test': 'bos-liste', onclick: () => indir('ogrenci-listesi.xlsx', new Blob([X.olustur([{ ad: 'Liste', genislikler: [14, 36, 10], satirlar: [['Okul No', 'Ad Soyad', 'Şube']], baslikSatiri: 0 }])])) }, 'Elle doldurmak için boş liste indir')));
     if (mesaj) kok.append(h('p', { sinif: 'hata-yazi', 'data-test': 'liste-mesaj' }, mesaj));
-    kok.append(h('p', { sinif: 'ipucu' }, 'Öğrenci eklemek, silmek, şube değiştirmek için Excel\'i düzenleyip kaydet. ' + (kayit.izin === 'granted' && !globalThis.NSRMobil ? 'Panel kendiliğinden görür.' : 'Sonra Excel\'i yeniden oku düğmesine bas.')));
+    kok.append(h('p', { sinif: 'ipucu' }, 'Öğrenci eklemek, silmek, şube değiştirmek için Excel\'i düzenleyip kaydet. ' + (klasorlu() ? 'Panel kendiliğinden görür.' : 'Sonra Excel\'i yeniden oku düğmesine bas.')));
     if (ui.liste.hatalar.length) {
       kok.append(h('div', { sinif: 'hata-blok', 'data-test': 'liste-hatalar' },
         h('strong', { sinif: 'uyari-yazi' }, ui.liste.hatalar.length + ' satır okunamadı'),
@@ -1905,8 +1942,9 @@
 
     kok.append(globalThis.Paylas.bolum() || '');
     kok.append(globalThis.Katki.bolum());
+    kok.append(globalThis.Bildirim.bolum());
     // yedek
-    const dosya = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'data-test': 'yedek-dosya', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) yedekYukle(f); } });
+    const dosya = h('input', { type: 'file', accept: '.json,.txt,application/json,text/plain', hidden: true, 'data-test': 'yedek-dosya', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) yedekYukle(f); } });
     kok.append(h('div', { sinif: 'blok' }, h('h2', null, 'Yedek'),
       h('p', { sinif: 'ipucu' }, 'Bilgisayar değiştirmeden, tarayıcı verilerini silmeden önce ve sınav haftalarında bir yedek indir.'),
       h('div', { sinif: 'eylemler' },
@@ -1939,7 +1977,7 @@
 
   async function yedekYukle(dosya) {
     let nesne;
-    try { nesne = JSON.parse(await dosya.text()); }
+    try { const m = await dosya.text(); nesne = /^\s*globalThis\.SINAV_KAYIT/.test(m) ? (D.kayitCoz(m) || {}).veri : JSON.parse(m); }
     catch (e) { hataPenceresi('Bu dosya okunamadı', 'Burada indirdiğin yedek dosyasını (.json) seç.'); return; }
     const r = M.veriDogrula(nesne);
     if (!r.tamam) { hataPenceresi('Bu bir yedek dosyası değil', (r.neden ? r.neden + ' ' : '') + 'Burada indirdiğin yedek dosyasını (.json) seç.'); return; }
@@ -2021,8 +2059,8 @@
       kayit.engel = true;
       pencere({ baslik: 'Kayıt dosyası okunamadı', govde: h('p', null, 'Kayıt dosyası (sinav-kayit) bozuk görünüyor. Üzerine yazmamak için bu oturumda değişiklikler kaydedilmeyecek. Dosyayı yedekten değiştir ya da sil, sonra sayfayı yenile.'), tamam: 'Tamam', iptal: null, test: 'bozuk-kayit' });
     }
-    veri = r.veri || M.bosVeri();
-    if (!r.apiVar) kayit.durum = 'yerel';
+    veri = r.veri || M.bosVeri(); globalThis.TcKimlik.topla(veri);
+    if (!r.apiVar && !r.tutamacVar) kayit.durum = 'yerel';
     else if (r.izin !== 'granted') kayit.durum = 'yerel';
     else if (!r.kirli && r.zaman) { kayit.durum = 'kaydedildi'; kayit.zaman = r.zaman; }
     window.addEventListener('hashchange', () => { terket(ui.onceki); ciz({ gezin: true }); });
@@ -2044,7 +2082,7 @@
     document.documentElement.setAttribute('data-hazir', '1');
     if (r.kaynak === 'cakisma') await cakismaSor();
     if (r.izin === 'granted') { await listeKontrol('acilis'); globalThis.Tara.gelenKontrol(); }
-    globalThis.Ag.basla(); eskiKayitBak();
+    globalThis.Ag.basla(); eskiKayitBak(); if (r.tutamacVar && r.izin !== 'granted') izinIlkTikta();
     globalThis.Guncelle.kontrol().then(guncelleGoster);
   }
   if (WEB) window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ui.kur = e; if (veri && yol().ekran === 'ayarlar') ciz(); });

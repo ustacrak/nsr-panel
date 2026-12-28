@@ -572,3 +572,29 @@ dialog.pencere:has(.sahip) { width: min(980px, calc(100vw - 24px)); }
 .sahip-kucuk { display: block; position: relative; width: min(100%, 420px); height: 116px; margin-top: 8px; padding: 0; overflow: hidden; border: 1px solid var(--kenar); border-radius: 6px; background: #fff; cursor: pointer; }
 .sahip-kucuk img { display: block; width: 100%; height: auto; } .sahip-kucuk span { position: absolute; right: 6px; bottom: 6px; padding: 2px 10px; border-radius: 4px; font-size: 14px; font-weight: 600; background: var(--dolgu); color: var(--dolgu-yazi); }
 @media (max-width: 720px) { .sahip { grid-template-columns: minmax(0, 1fr); gap: 12px; } .sahip-resim { height: 38vh; } .sahip-liste { max-height: none; } }
+/* ---- formu başka okullarla paylaşma önizlemesi ---- */
+.form-paylas .eylemler { margin: 8px 0; }
+.form-onizle-kap { display: flex; justify-content: center; padding: 8px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey-2, var(--yuzey)); }
+.form-onizle { display: block; max-width: 100%; max-height: min(56vh, 620px); width: auto; height: auto; background: #fff; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--cizgi); }
+.form-paylas .alan-yazi { display: block; margin: 12px 0 4px; } .form-paylas .alan-yazi span { display: block; margin-bottom: 4px; font-weight: 600; } .form-paylas .alan-yazi input { width: 100%; min-height: 44px; }
+.form-paylas [aria-pressed=true] { background: var(--dolgu); border-color: var(--dolgu); color: var(--dolgu-yazi); }
+@media (max-width: 520px) { .form-onizle { max-height: 40vh; } }
+.form-onizle-kap.buyuk { padding: 14px; } .form-onizle-kap.buyuk .form-onizle { width: 100%; max-height: none; }
+
+/* ---- bir sayfada birden çok optik: her form 210 × 297 mm çizilir, bütünüyle küçülür (kagit.js KUCUK) ---- */
+.sayfa.coklu { display: block; padding: 0; }
+.o-kucuk { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; transform-origin: 0 0; background: #fff; }
+.kes { position: absolute; border: 0 dashed #9a9a9a; }
+.o-3li .o-ad, .o-4li .o-ad { font-size: 21pt; } .o-3li .o-bilgi, .o-4li .o-bilgi { font-size: 16pt; margin: 1mm 0; } .o-3li .o-bilgi span, .o-4li .o-bilgi span { font-size: 13pt; } .o-3li .o-sinav, .o-4li .o-sinav { font-size: 12.5pt; }
+.o-2li .o-ad { font-size: 19pt; } .o-2li .o-bilgi { font-size: 14pt; } .o-2li .o-bilgi span, .o-2li .o-sinav { font-size: 11pt; }
+.alan-ad { font-weight: 600; margin: 14px 0 6px; }
+/* ---- Ayarlar: öneri ve sorun bildir ---- */
+.bildirim-cins { display: inline-flex; padding-right: 14px; }
+.bildirim-baslik { font-size: 16px; margin: 16px 0 6px; font-weight: 600; }
+.bildirim-satir { padding: 10px 0; border-top: 1px solid var(--cizgi); }
+.bildirim-ust { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bildirim-metin { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bildirim-yanit { margin: 4px 0 0; padding: 8px 10px; background: var(--vurgu-acik); border: 1px solid var(--vurgu-cizgi); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bildirim-onaylandi, .bildirim-cozuldu { border: 1px solid var(--vurgu-cizgi); background: var(--vurgu-acik); color: var(--vurgu); }
+.bildirim-reddedildi, .bildirim-yok { border: 1px solid var(--hata-cizgi); background: var(--hata-acik); color: var(--hata); }
+.bildirim-bekliyor { border: 1px solid var(--uyari-cizgi); background: var(--uyari-acik); color: var(--uyari); }

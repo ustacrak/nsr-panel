@@ -33,7 +33,7 @@
         h('div', { sinif: 'yan' }, N().alan('Öğrenci no', h('input', { type: 'text', inputmode: 'numeric', value: yeniNo, 'data-test': 'd-no', onchange: (e) => { yeniNo = e.target.value.trim(); ciz(); } })),
           N().alan('Kitapçık', h('select', { value: kitapcik, 'data-test': 'd-kitapcik', onchange: (e) => { kitapcik = e.target.value; } }, ['', 'A', 'B', 'C', 'D'].map((x) => h('option', { value: x }, x || 'Yok'))))),
         h('p', { sinif: og ? 'ikincil' : 'hata-yazi', 'data-test': 'd-kim' }, og ? og.ad + ' · ' + og.sube + (yeniNo !== no && o.optik[yeniNo] ? ' (bu öğrencinin okunmuş optiği var, yerine geçer)' : '') : 'Bu numara listede yok.'),
-        Object.keys(bilgi).length ? h('div', { sinif: 'yan bilgi', 'data-test': 'd-bilgi' }, ['tc', 'sinif', 'sube', 'alan', 'oturum', 'grup'].filter((t) => t in bilgi).map((t) => N().alan(TUR[t], h('input', { type: 'text', value: bilgi[t], placeholder: 'boş', sinif: t === 'tc' ? 'genis' : '', 'data-test': 'd-b-' + t, oninput: (e) => { bilgi[t] = e.target.value.trim(); } })))) : '',
+        Object.keys(bilgi).length ? h('div', { sinif: 'yan bilgi', 'data-test': 'd-bilgi' }, ['tc', 'sinif', 'sube', 'alan', 'oturum', 'grup'].filter((t) => t in bilgi).map((t) => N().alan(t === 'tc' ? 'T.C. / telefon' : TUR[t], h('input', { type: 'text', value: bilgi[t], placeholder: 'boş', sinif: t === 'tc' ? 'genis' : '', 'data-test': 'd-b-' + t, oninput: (e) => { bilgi[t] = e.target.value.trim(); } })))) : '',
         h('div', { sinif: 'secenekler' }, suph.size ? sek('bak', 'Bakılacaklar (' + suph.size + ')') : null, f.bolumler.map((b, i) => sek(i, b.ad))),
         h('div', { sinif: 'd-liste' }, liste.map(([b, i]) => satir(b, i))),
         h('button', { type: 'button', sinif: 'bag tehlike', 'data-test': 'd-sil', onclick: () => { sil = !sil; ciz(); } }, sil ? 'Silmekten vazgeç' : 'Bu optiği sil'),
@@ -45,6 +45,7 @@
     if (!tamam) return null;
     delete o.optik[no];
     if (!sil) o.optik[yeniNo] = Object.assign({}, k0, { k: kitapcik, c: c.map((x) => x.join('')), s: 0, q: [], elle: true }, k0.b ? { b: bilgi } : null);
+    if (!sil && k0.b && 'tc' in bilgi && bilgi.tc !== (k0.b.tc || '')) globalThis.TcKimlik.ogren(veri, yeniNo, bilgi.tc, true);
     N().degisti();
     return { sil, no: yeniNo };
   }

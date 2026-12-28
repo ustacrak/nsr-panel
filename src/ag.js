@@ -5,7 +5,7 @@
    Anahtar: grup anahtarı 32 bayt, eşleşirken telefonda yazan kodla şifrelenip verilir. Oturum anahtarı her bağlantıda iki rastgele sayıdan türetilir. */
 (function () {
   'use strict';
-  const E = globalThis.Esit, KAPI = 47815, SURUM = 1, MOTOR = '2|', /* okuma motoru farklı cihaz (1.5.0) kare okumaya katılmaz */ N = () => globalThis.NSR, h = (...a) => N().h(...a), kripto = globalThis.crypto;
+  const E = globalThis.Esit, KAPI = 47815, SURUM = 1, MOTOR = '3|', /* okuma motoru farklı cihaz (1.5.0) kare okumaya katılmaz */ N = () => globalThis.NSR, h = (...a) => N().h(...a), kripto = globalThis.crypto;
   const mobil = () => (globalThis.NSRMobil && globalThis.NSRMobil.agAc ? globalThis.NSRMobil : null);
   // k: bu cihazın eşitleme ayarı {grup, anahtar, cihaz, ad, merkez, adres}; hatlar: açık bağlantılar; hat: istemcinin merkeze bağlantısı
   const A = { k: null, hatlar: new Map(), hat: null, cihazlar: [], hata: '', son: 0, iz: null, kod: null, basladi: false, deneme: 0, dinle: [], taraniyor: false };

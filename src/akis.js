@@ -89,7 +89,7 @@
     const tek = (r, yalniz) => new Promise((coz) => { istek.push(async (i) => coz(await i.sor({ tur: 'kare', r, once: 'form', yalniz, tek: true }, [r.g.buffer]))); dagit(); });
 
     // Dosyadaki bir sayfa: karekodluysa (yoklama, panelin optiği) hemen işlenir, değilse yayınevi formu olarak okunur → yanıt; karekodluda y.s listedeki kâğıt
-    const dosya = (r) => new Promise((coz) => { istek.push(async (i) => { let y = { tip: 'hata', kod: 'HATA' }; try { y = await i.sor({ tur: 'kare', r, once: 'qr', tek: true }, [r.g.buffer]); if (y.tip === 'qr') { const p = {}; await o.qr(y, i.sor, p); y.s = p.qrS || null; } } finally { coz(y); } }); dagit(); });
+    const dosya = (r, yalniz) => new Promise((coz) => { istek.push(async (i) => { let y = { tip: 'hata', kod: 'HATA' }; try { y = await i.sor({ tur: 'kare', r, once: 'qr', yalniz, tek: true }, [r.g.buffer]); if (y.tip === 'qr') { const p = {}; await o.qr(y, i.sor, p); y.s = p.qrS || null; } } finally { coz(y); } }); dagit(); });
 
     // ---------- aynı kâğıdın kareleri ----------
     const net = (g) => g.keskin * g.uyum * g.blok.reduce((t, v) => t + v, 0);

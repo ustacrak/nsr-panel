@@ -53,9 +53,20 @@
   // ---------- optik form ----------
   // form: {sik: 4|5, bolumler: [{ad, soru}]} → {sorular: [{bolum, no, x, y}], basliklar, adim, r} ya da null (sığmıyor)
   const SUTUN = 4;
+  // Bir A4'e birden çok optik (form.sayfada: 2 | 3 | 4). Her küçük form yine 210 × 297'lik ölçüyle çizilir, bütünüyle küçülür: okuyucu aynı işaretlerle okur.
+  // Yuvarlak basılınca kalemle doldurulacak boyda kalsın diye (aralık ≥ 4 mm) aynı oranda büyük çizilir; bu yüzden daha az soru sığar.
+  // Kâğıt hep dikey A4'tür. yan: form sayfada yan durur, kesince düzelir (yazıcıda yatay/dikey ayarı gerekmez). hucre: [x, y] mm, sol üst köşeleri
+  const KUCUK = {
+    2: { olcek: 148.5 / 210, yan: true, hucre: [[0, 0], [0, 148.5]], dy: 5.66, dx: 6.5, ilk: 9.5, sutun: 4, kitapcik: { ara: 8, r: 2.5 } },
+    3: { olcek: 99 / 210, yan: true, hucre: [[35, 0], [35, 99], [35, 198]], dy: 8.5, dx: 9.5, ilk: 12.8, sutun: 3, kitapcik: { ara: 9.4, r: 3.4 } },
+    4: { olcek: 0.5, yan: false, hucre: [[0, 0], [105, 0], [0, 148.5], [105, 148.5]], dy: 8, dx: 9.2, ilk: 12.8, sutun: 3, kitapcik: { ara: 9.2, r: 3.25 } },
+  };
+  // Kitapçık yuvarlaklarının yeri → {x, y, ara, r}
+  const kitapcik = (form) => Object.assign({ x: KITAPCIK.x, y: KITAPCIK.y, ara: KITAPCIK.ara, r: 1.95 }, form && KUCUK[form.sayfada] && KUCUK[form.sayfada].kitapcik);
   function optik(form) {
     const boy = OPTIK.son - OPTIK.y;
-    const enUzun = Math.floor(boy / 4.35);
+    const kc = KUCUK[form.sayfada], sutun = kc ? kc.sutun : SUTUN;
+    const enUzun = Math.floor(boy / (kc ? kc.dy : 4.35));
     const bolme = Math.max(0, ...form.bolumler.map((b) => b.soru)) + 1.2 > enUzun; // yalnız tek sütuna sığmayan bölüm bölünür
     const dene = (R) => {
       let s = 0, r = 0;
@@ -63,9 +74,9 @@
       for (let b = 0; b < form.bolumler.length; b++) {
         const n = form.bolumler[b].soru;
         if (!bolme && n + 1.2 > R) return null;
-        if (r && r + n + 1.2 > R) { s++; r = 0; }
+        if (r && r + n + 1.2 > R && (!kc || n + 1.2 <= R || r + 4.2 > R)) { s++; r = 0; } // küçük formda sütuna sığmayan uzun bölüm kalan yerden başlar, yer ziyan olmaz
         for (let i = 0; i < n;) {
-          if (s >= SUTUN) return null;
+          if (s >= sutun) return null;
           basliklar.push({ bolum: b, s, r });
           r += 1.2;
           for (; i < n && r + 1 <= R + 1e-6; i++, r++) sorular.push({ bolum: b, no: i + 1, s, r });
@@ -75,14 +86,14 @@
       }
       return { sorular, basliklar };
     };
-    for (let R = 20; R <= enUzun; R++) {
+    for (let R = kc ? 12 : 20; R <= enUzun; R++) {
       const d = dene(R);
       if (!d) continue;
-      const adim = Math.min(5.8, boy / R), w = ALAN.w / SUTUN, r = Math.min(1.95, adim * 0.41);
+      const adim = Math.min(kc ? kc.dy * 1.2 : 5.8, boy / R), w = ALAN.w / sutun, r = kc ? Math.min(1.8 / kc.olcek, adim * 0.41, kc.dx * 0.4) : Math.min(1.95, adim * 0.41);
       const yer = (q) => ({ x: ALAN.x + q.s * w, y: OPTIK.y + q.r * adim });
       return {
-        adim, r, sutunEn: w,
-        sikX: (i) => 9.5 + i * 6.5, // sütun başından şık merkezine
+        adim, r, sutunEn: w, buyut: kc ? r / 1.95 : 1, noX: kc ? kc.ilk - r - 1.2 : 5.2, // buyut: harflerin büyütülmesi; noX: soru numarasının sağ ucu
+        sikX: kc ? (i) => kc.ilk + i * kc.dx : (i) => 9.5 + i * 6.5, // sütun başından şık merkezine
         sorular: d.sorular.map((q) => Object.assign({ bolum: q.bolum, no: q.no }, yer(q))).map((q) => Object.assign(q, { y: q.y + adim / 2 })),
         basliklar: d.basliklar.map((q) => Object.assign({ bolum: q.bolum }, yer(q))),
       };
@@ -95,7 +106,7 @@
     YDT: { sik: 5, bolumler: [{ ad: 'Yabancı Dil', soru: 80 }] },
     LGS: { sik: 4, bolumler: [{ ad: 'Türkçe', soru: 20 }, { ad: 'İnkılap Tarihi', soru: 10 }, { ad: 'Din Kültürü', soru: 10 }, { ad: 'Yabancı Dil', soru: 10 }, { ad: 'Matematik', soru: 20 }, { ad: 'Fen Bilimleri', soru: 20 }] },
   };
-  const formOzeti = (f) => ozet(f.sik + '|' + f.bolumler.map((b) => b.ad + ':' + b.soru).join('|'));
+  const formOzeti = (f) => ozet(f.sik + '|' + f.bolumler.map((b) => b.ad + ':' + b.soru).join('|') + (f.sayfada > 1 ? '|x' + f.sayfada : ''));
 
   // ---------- QR yazısı ----------
   // yoklama: NSR1:Y:oturum:salon:özet · optik: NSR1:O:oturum:formÖzeti:öğrenciNo ('-' = yedek form)
@@ -110,5 +121,7 @@
   // Basılan oturma düzeninin özeti: kâğıt basıldıktan sonra yer değişirse okurken anlaşılır
   const oturmaOzeti = (liste) => ozet(liste.map((a) => a.hucre + '.' + a.koltuk + '.' + a.no).sort().join('|'));
 
-  globalThis.Kagit = { EN, BOY, ISARET, QR, ALAN, KROKI, ONAY, OPTIK, KITAPCIK, NO_IZGARA, FORMLAR, kroki, optik, formOzeti, oturmaOzeti, ozet, kodYaz, kodCoz };
+  // Kesilmeden taranmış sayfada n'li formların yerleri → [[x0, y0, x1, y1]] (0–1), kâğıt dikken. pay: çevreden alınan (0–1); çok olursa yandaki formun karekodu da girer ve okuma şaşar
+  const bolmeler = (n, pay) => { const k = KUCUK[n], w = (k.yan ? BOY : EN) * k.olcek, h = (k.yan ? EN : BOY) * k.olcek; return k.hucre.map(([x, y]) => [Math.max(0, x / EN - pay), Math.max(0, y / BOY - pay), Math.min(1, (x + w) / EN + pay), Math.min(1, (y + h) / BOY + pay)]); };
+  globalThis.Kagit = { KUCUK, kitapcik, bolmeler, EN, BOY, ISARET, QR, ALAN, KROKI, ONAY, OPTIK, KITAPCIK, NO_IZGARA, FORMLAR, kroki, optik, formOzeti, oturmaOzeti, ozet, kodYaz, kodCoz };
 })();

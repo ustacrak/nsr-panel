@@ -27,12 +27,13 @@ BASLANGIC_JS = r"""
       return await k.getDirectoryHandle(window.__klasorAd(), { create: true });
     };
   }
+  window.showSaveFilePicker = async (o) => { window.__kaydet = o; if (ls('t-kaydet') === 'iptal') throw new DOMException('iptal', 'AbortError'); return (await (await navigator.storage.getDirectory()).getDirectoryHandle('Belgeler', { create: true })).getFileHandle(o.suggestedName, { create: true }); };
   if (typeof FileSystemDirectoryHandle !== 'undefined') {
     const P = FileSystemDirectoryHandle.prototype;
     window.__izin = ls('t-izin') !== 'prompt';
     P.queryPermission = async function () { return window.__izin ? 'granted' : 'prompt'; };
     P.requestPermission = async function () { if (ls('t-istek') === 'denied') return 'denied'; window.__izin = true; return 'granted'; };
-    const FH = FileSystemFileHandle.prototype, cw = FH.createWritable;
+    const FH = FileSystemFileHandle.prototype, cw = FH.createWritable; FH.queryPermission = P.queryPermission; FH.requestPermission = P.requestPermission;
     window.__yazSay = 0;
     FH.createWritable = async function (...a) {
       window.__yazSay++;
@@ -99,7 +100,7 @@ class Sonuclar:
 def sayfa_izle(sayfa, konsol, ag, pencereler):
     sayfa.on('console', lambda m: konsol.append(m.type + ': ' + m.text) if m.type in ('error', 'warning') else None)
     sayfa.on('pageerror', lambda e: konsol.append('pageerror: ' + str(e)))
-    sayfa.on('request', lambda r: ag.append(r.url) if not re.match(r'^(http://127\.0\.0\.1|file|data|blob):|^https://raw\.githubusercontent\.com/ustacrak/nsr-panel/yayin/surum\.json$', r.url) else None)
+    sayfa.on('request', lambda r: ag.append(r.url) if not re.match(r'^(http://127\.0\.0\.1|file|data|blob):|^https://raw\.githubusercontent\.com/ustacrak/nsr-panel/yayin/(surum|formlar)\.json$', r.url) else None)
     sayfa.on('dialog', lambda d: d.accept() if d.type == 'beforeunload' else (pencereler.append(d.message), d.dismiss()))
 
 

@@ -87,3 +87,12 @@ test('cevapları neredeyse aynı iki öğrenci karışmaz, aynı kâğıdın iki
   const h = globalThis.Akis.kur({ adet: 0, formlar: () => [F], kimMi: () => true, yaz: () => {}, degisti: () => {} }); await h.hazirla();
   for (const g of [A, B, A2]) h.topla(null, { id: F.sablon.id, g }); assert.equal(h.kagitlar.length, 3, 'dosyadan gelen her sayfa ayrı kâğıttır');
 });
+test('numara tutuyor, isim kısmen uyuyorsa sorun sayılmaz; bambaşkaysa sorulur', async () => {
+  globalThis.NSR = { veri: () => ({}) }; await import('../src/tanit.js'); const B = globalThis.Tanit.ogrenciBul;
+  const l = [['811', 'KEMAL TUNA AKDOĞAN'], ['812', 'SELİM ATA GÖRGÜLÜ'], ['813', 'SELİM TAŞ'], ['814', 'PELİN ŞİMŞİR'], ['815', 'DERYA NUR ÖZBEK']].map(([no, ad]) => ({ no, ad, sube: '12/A' }));
+  const oku = (no, ad, ek) => B(l, { no, noIz: no, noGor: true, noKesin: true, ad, sinif: '12', sube: 'A', ...ek });
+  for (const [no, ad] of [['811', 'KEMAL AKDOĞAN'], ['811', 'KEMAL T AKDOĞAN'], ['811', 'AKDOĞAN KEMAL'], ['812', 'ATA GÖRGÜLÜ'], ['812', 'SELIM A GORGULU'], ['814', 'PELİN ŞİMŞİ'], ['815', 'NUR ÖZBEK'], ['815', ''], ['811', 'KEMA AKDOĞAN']]) { const r = oku(no, ad); assert.deepEqual([r.og && r.og.no, r.uyari], [no, ''], ad); }
+  const f = oku('811', 'BURAK TOPRAK'); assert.equal(f.og, null); assert.match(f.uyari, /811.*KEMAL TUNA AKDOĞAN.*BURAK TOPRAK/);
+  const k = oku('812', 'SELİM TAŞ'); assert.ok(!k.og || k.og.no === '813', 'başka öğrencinin adı yazıyorsa numaraya sessizce yazılmaz'); assert.notEqual(k.uyari, '');
+  assert.equal(oku('811', 'BURAK TOPRAK', { noKesin: false }).og, null);
+});

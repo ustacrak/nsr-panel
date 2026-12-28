@@ -18,9 +18,10 @@
     }
     return o;
   }
-  function formKaydet(oturum, sinav) {
-    const f = sinav.form, o = K.formOzeti(f);
-    (oturum.formlar = oturum.formlar || {})[o] = { sinavId: sinav.id, sik: f.sik, bolumler: f.bolumler };
+  // sayfada: bir A4'e kaç form basılıyor (küçük formun düzeni ayrıdır)
+  function formKaydet(oturum, sinav, sayfada) {
+    const f = Object.assign({}, sinav.form, sayfada > 1 ? { sayfada } : null), o = K.formOzeti(f);
+    (oturum.formlar = oturum.formlar || {})[o] = Object.assign({ sinavId: sinav.id, sik: f.sik, bolumler: f.bolumler }, sayfada > 1 ? { sayfada } : null);
     return o;
   }
 
@@ -118,13 +119,28 @@
     for (let i = 1; i < t.length; i++) if (t[i].b < t[i - 1].b + t[i - 1].u) return t[i - 1].ad + ' ile ' + t[i].ad + ' üst üste biniyor.';
     return t.length && t[0].b < 1 ? 'Başlangıç en az 1 olmalı.' : '';
   }
+  // Bir alan değişince üst üste binenler kendiliğinden kayar: değişen yerinde kalır, ona ya da birbirine binenler sırayı bozmadan sağa gider.
+  // Uzunluğu ilk kez verilen alan boş yere, yoksa cevapların önüne konur. ne: alan adı ya da 'cevap'. → kayanların adları
+  function duzenYerlestir(duzen, form, ne, yeniMi) {
+    const cv = { a: 'cevap', b: duzen.cevap, u: form.bolumler.reduce((t, x) => t + x.soru, 0) }, l = duzen.alanlar.filter((x) => x.u > 0).map((x) => ({ a: x.a, b: Math.max(1, x.b), u: x.u })).concat(cv), sabit = l.find((x) => x.a === ne);
+    const bin = (p, q) => p.b < q.b + q.u && q.b < p.b + p.u, eski = new Map(l.map((x) => [x.a, x.b]));
+    if (sabit && yeniMi && ne !== 'cevap') {
+      const o = l.filter((x) => x !== sabit); let b = 1; for (const x of o.slice().sort((p, q) => p.b - q.b)) { if (x === cv || x.b - b >= sabit.u) break; b = Math.max(b, x.b + x.u); } sabit.b = b;
+    }
+    const kondu = sabit ? [sabit] : [];
+    for (const x of l.filter((y) => y !== sabit).sort((p, q) => p.b - q.b)) { for (let e; (e = kondu.find((y) => bin(x, y)));) x.b = e.b + e.u; kondu.push(x); }
+    for (const x of l) if (x === cv) duzen.cevap = x.b; else duzen.alanlar.find((y) => y.a === x.a).b = x.b;
+    return l.filter((x) => x.a !== ne && x.b !== eski.get(x.a)).sort((p, q) => p.b - q.b).map((x) => (x === cv ? 'Cevaplar' : ALANLAR[x.a]));
+  }
   const buyuk = (s) => String(s).toLocaleUpperCase('tr');
   // kisiler: [{no, ad, sube, optik}] (optiği olanlar) → metin (CRLF)
-  function txtYaz(duzen, form, kisiler) {
+  // veri verilirse kodlanmamış T.C. saklanandan tamamlanır
+  function txtYaz(duzen, form, kisiler, veri) {
     return kisiler.map((x) => {
       const m = /^(\d{1,2})\/(.+)$/.exec(M.subeDuzelt(x.sube)) || [null, '', x.sube];
       const deger = { no: x.no, ad: buyuk(x.ad), sinif: m[1], sube: buyuk(m[2]), kitapcik: x.optik.k || ' ' }, b = x.optik.b || {};
       for (const e of EK) deger[e] = b[e] || '';
+      deger.tc = globalThis.TcKimlik.tcsi(veri, x.no, b.tc);
       const satir = [];
       const koy = (b, u, v) => { for (let i = 0; i < u; i++) satir[b - 1 + i] = v[i] || ' '; };
       for (const f of duzen.alanlar) if (f.u > 0) koy(f.b, f.u, String(deger[f.a]));
@@ -146,5 +162,5 @@
   const O1254 = { 'Ğ': 0xD0, 'İ': 0xDD, 'Ş': 0xDE, 'ğ': 0xF0, 'ı': 0xFD, 'ş': 0xFE };
   const win1254 = (s) => Uint8Array.from(s, (c) => O1254[c] || (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63));
 
-  globalThis.Katilim = { okumaIsi, baskiKaydet, formKaydet, yoklamaIsle, optikIsle, liste, ozet, elleYaz, ALANLAR, VARSAYILAN, duzenTamamla, duzenTablosu, cakisan, txtYaz, txtOku, win1254 };
+  globalThis.Katilim = { okumaIsi, baskiKaydet, formKaydet, yoklamaIsle, optikIsle, liste, ozet, elleYaz, ALANLAR, VARSAYILAN, duzenTamamla, duzenTablosu, duzenYerlestir, cakisan, txtYaz, txtOku, win1254 };
 })();

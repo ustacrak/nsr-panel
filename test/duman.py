@@ -846,6 +846,26 @@ def senaryo_apisiz(cikti):
     return o.sonuc
 
 
+def senaryo_dosya(cikti):
+    """Tek onayla kayıt: ad ve yer hazır, klasör seçilmez; değişiklikler aynı dosyaya, sonraki açılışta ilk tıklamada izin."""
+    with Ortam('dosya', cikti) as o:
+        oku = lambda g: g.evaluate("async () => { const k = await (await navigator.storage.getDirectory()).getDirectoryHandle('Belgeler', { create: true }); const l = []; for await (const [ad, d] of k.entries()) l.push([ad, await (await d.getFile()).text()]); return l; }")
+        pg = o.sayfa(); okul_yaz(pg, 'Dosya Okulu'); o.ekran(pg, '01-once')
+        pg.evaluate("localStorage.setItem('t-kaydet', 'iptal')"); pg.click('[data-test=dosya-sec]'); pg.wait_for_timeout(200)
+        o.k('vazgeçince sorun yok', pg.locator('dialog').count() == 0 and pg.inner_text('[data-test=durum]') == 'Bu tarayıcıda saklandı')
+        pg.evaluate("localStorage.removeItem('t-kaydet')"); pg.click('[data-test=dosya-sec]'); expect(pg.locator('[data-test=durum]')).to_contain_text('Dosyaya kaydedildi')
+        s = pg.evaluate('window.__kaydet'); o.k('pencerede ad ve yer hazır', re.match(r'^NSR-Panel-kayit-\d{4}-\d\d-\d\d\.txt$', s['suggestedName']) and s['startIn'] == 'documents', s)
+        okul_yaz(pg, 'Dosya Okulu 2'); pg.wait_for_timeout(1200); l = oku(pg); o.k('değişiklik kendiliğinden aynı dosyaya', len(l) == 1 and kayit_coz(l[0][1])['veri']['okul'] == 'Dosya Okulu 2', [x[0] for x in l]); o.ekran(pg, '02-dosya')
+        o.k('"Gelen klasörü" sözü geçmiyor', 'Dosyalar içindeki' not in (sekme(pg, 'ogrenciler') or pg.inner_text('#ana')))
+        pg.evaluate("localStorage.setItem('t-izin', 'prompt')"); pg.reload(); pg.wait_for_selector('html[data-hazir]')
+        o.k('sonraki açılış: soru yok, kayıt yerinde', pg.locator('dialog').count() == 0 and marka(pg) == 'Dosya Okulu 2')
+        sekme(pg, 'ayarlar'); expect(pg.locator('[data-test=durum]')).to_contain_text('Dosyaya kaydedildi'); okul_yaz(pg, 'Dosya Okulu 3'); pg.wait_for_timeout(1200)
+        o.k('ilk tıklamada izin alındı, yazma sürüyor', kayit_coz(oku(pg)[0][1])['veri']['okul'] == 'Dosya Okulu 3')
+        f = o.cikti / 'NSR-Panel-kayit.txt'; f.write_text(oku(pg)[0][1], encoding='utf8'); pg2 = o.sayfa(o.yeni_ctx()); sekme(pg2, 'ayarlar'); pg2.set_input_files('[data-test=yedek-dosya]', str(f)); pg2.click('[data-test=pencere-tamam]')
+        expect(pg2.locator('.marka')).to_have_text('Dosya Okulu 3'); o.k('kayıt dosyası başka bilgisayarda yedek gibi açılıyor', True)
+    return o.sonuc
+
+
 def senaryo_iki_klasor(cikti):
     """Aynı tarayıcıda iki ayrı klasördeki panel karışmaz."""
     with Ortam('iki-klasor', cikti, kopya='a') as o:
@@ -1003,7 +1023,7 @@ def senaryo_iki_sekme(cikti):
 
 SENARYOLAR = {
     'akis': akis, 'klasor': senaryo_klasor, 'izin': senaryo_izin, 'degisim': senaryo_degisim, 'yazma-hatasi': senaryo_yazma_hatasi,
-    'eski-duzen': senaryo_eski_duzen, 'apisiz': senaryo_apisiz, 'iki-klasor': senaryo_iki_klasor, 'eski-ana': senaryo_eski_ana, 'excel': senaryo_excel, 'excel-secim': senaryo_excel_secim, 'iki-sekme': senaryo_iki_sekme,
+    'eski-duzen': senaryo_eski_duzen, 'apisiz': senaryo_apisiz, 'iki-klasor': senaryo_iki_klasor, 'dosya': senaryo_dosya, 'eski-ana': senaryo_eski_ana, 'excel': senaryo_excel, 'excel-secim': senaryo_excel_secim, 'iki-sekme': senaryo_iki_sekme,
 }
 
 if __name__ == '__main__':

@@ -220,15 +220,27 @@
   function ogrenciBul(ogrenciler, kr) {
     const a = sade(kr.ad || ''), yaz = a.length > 3;
     const uzak = (o) => { const b = sade(o.ad), p = b.split(' '), t = [p[p.length - 1]].concat(p.slice(0, -1)).join(' '); return Math.min(...[b, t].flatMap((x) => [fark(a, x), fark(a, x.slice(0, Math.max(a.length, 6)))])); }; // "Soyadı Adı" sırası, formda yeri yetmeyip kesilmiş ad
+    // Formdaki ismin ne kadarı öğrencinin adında geçiyor (0–1, kelime kelime): tek harf baş harf sayılır, kesik kelime başıyla, uzun kelime bir iki harf hatayla tutar
+    const tutan = (m, o) => { const w = m.split(' ').filter(Boolean), b = sade(o.ad).split(' '), u = (x, y) => x === y || (x.length === 1 ? y[0] === x : (x.length >= 3 && y.startsWith(x)) || (Math.min(x.length, y.length) >= 4 && fark(x, y) <= (x.length > 6 ? 2 : 1))); const boy = (l) => l.reduce((t, x) => t + x.length, 0); return boy(w.filter((x) => b.some((y) => u(x, y)))) / boy(w); };
     const benzer = (o) => uzak(o) <= Math.max(2, a.length * 0.3);
     const sinif = (o) => { const m = /^(\d+)[^\p{L}\d]*(.*)$/u.exec(o.sube || ''); return !!m && (!kr.sinif || m[1] === kr.sinif) && (!kr.sube || m[2] === kr.sube); };
     const bul = (no) => (no ? ogrenciler.find((o) => o.no === no) : null), net = bul(kr.no), silik = kr.noIz !== kr.no ? bul(kr.noIz) : null;
-    if (yaz) for (const o of [net, silik]) if (o && benzer(o)) return { og: o, uyari: '' };
-    if (net && kr.noKesin !== false) return { og: net, uyari: yaz ? 'Numara ' + net.ad + ' adına kayıtlı ama formda "' + kr.ad + '" yazıyor' : '' };
+    const baskasi = (o) => tutan(a, o) < 1 && ogrenciler.some((x) => x !== o && tutan(a, x) === 1); // formdaki isim bütünüyle başka bir öğrencinin adı
+    if (yaz) for (const o of [net, silik]) if (o && benzer(o) && !baskasi(o)) return { og: o, uyari: '' };
+    // T.C. ya da telefon daha önce saklandıysa kimin olduğunu söyler; formdaki isim başkasınınsa tek başına yetmez
+    const kn = globalThis.TcKimlik ? globalThis.TcKimlik.sahibi(N().veri(), kr.tc) : '', t = kn && ogrenciler.find((o) => o.no === kn);
+    if (t && (!yaz || tutan(a, t) >= 0.3) && !(net && net !== t && kr.noKesin !== false && (!yaz || tutan(a, net) >= tutan(a, t)))) return { og: t, uyari: '' };
+    if (net && kr.noKesin !== false) { // numara kesin. İsim kısmen tutuyorsa (ikinci adını yazmamış, kısaltmış) sorun yok; bambaşkaysa ya da başka birinin adıysa sorulur
+      const p = yaz ? tutan(a, net) : 1; if (p === 1 || (p >= 0.3 && !baskasi(net))) return { og: net, uyari: '' };
+      if (a.replace(/ /g, '').length < 5) return { og: net, uyari: 'Formdaki isim okunamadı' };
+    }
+    const ayri = net && yaz && tutan(a, net) < 0.3 ? 'Numara ' + net.no + ' ' + net.ad + ' adına kayıtlı ama formda "' + kr.ad + '" yazıyor.' : '';
     if (yaz) {
       const s = ogrenciler.map((o) => [uzak(o) + (sinif(o) ? 0 : 0.5), o]).sort((p, q) => p[0] - q[0]);
       if (s[0] && s[0][0] <= Math.max(1.5, a.length * 0.2) && (!s[1] || s[1][0] > s[0][0])) return { og: s[0][1], uyari: kr.no ? 'Numara (' + kr.no + ') tutmuyor, isimden bulundu' : 'Numara yok, isimden bulundu' };
     }
+    if (net && kr.noKesin !== false) return { og: null, uyari: ayri || 'Numara ' + net.no + ' ' + net.ad + ' adına kayıtlı ama formda başka bir öğrencinin adı ("' + kr.ad + '") yazıyor.' };
+    if (ayri) return { og: null, uyari: ayri };
     if (net && kr.noGor && !silik) return { og: net, uyari: 'Numarada silik işaret var, ' + kr.no + ' okundu' };
     if (silik && kr.noGor && kr.sinif) { const u = [net, silik].filter((o) => o && sinif(o)); if (u.length === 1) return { og: u[0], uyari: 'Numarada silik işaret var, ' + u[0].no + ' okundu' }; }
     // hanelerden biri görünmüyor ya da çift: tek aday varsa ve sınıfı tutuyorsa

@@ -1,4 +1,4 @@
-/* Baştan tanınan yayınevi formları: tanıtmaya gerek yok. Resim değil, yalnız ölçü (1200 × 1700'lük düz A4). globalThis.Hazir.
+/* Baştan tanınan yayınevi formları: tanıtmaya gerek yok (güncellemeyle gelenler: formlar.js). Resim değil, yalnız ölçü (1200 × 1700'lük düz A4). globalThis.Hazir.
    blok: [tür, ad, satır, sütun, x0, y0, x1, y1] ilk ve son yuvarlağın merkezi · koyu: [x0, y0, x1, y1, gri] basılı koyu yerler */
 (function () {
   'use strict';
@@ -44,5 +44,6 @@
     return { sablon: { id: t.id, ad: t.ad, w: t.w, h: t.h, alanlar, hazir: true }, ref: { g, w: t.w, h: t.h } };
   }
   let l = null;
-  globalThis.Hazir = { liste: () => l || (l = [PRONET].map(kur)) };
+  // Gömülü formlar + güncellemeyle gelen onaylı formlar (formlar.js; yalnız resmi çözülüp hazır olanlar)
+  globalThis.Hazir = { liste: () => (l || (l = [PRONET].map(kur))).concat(globalThis.Formlar ? globalThis.Formlar.etkin() : []) };
 })();

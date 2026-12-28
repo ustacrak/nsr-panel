@@ -1223,6 +1223,7 @@
       if (v[a] == null) v[a] = a === 'turler' || a === 'dersler' ? bos[a] : [];
       else if (!Array.isArray(v[a])) return red('Yedekteki "' + a + '" bölümü bozuk.');
     }
+    if (v.kimlikler != null && (typeof v.kimlikler !== 'object' || Array.isArray(v.kimlikler))) delete v.kimlikler;
     v.okul = typeof v.okul === 'string' ? v.okul : '';
     for (const s of v.salonlar) {
       if (!s || typeof s !== 'object' || !s.id || !Array.isArray(s.hucreler) || !(s.satir > 0) || !(s.sutun > 0) || s.hucreler.length !== s.satir * s.sutun) {

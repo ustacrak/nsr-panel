@@ -85,8 +85,10 @@ with sync_playwright() as p:
 
     # Okulizyon dosyası
     pg.evaluate("location.hash = '#/katilim/tytoturum'"); pg.click(T('okulizyon')); pg.wait_for_selector(T('oz-onizleme')); pg.screenshot(path=CIKTI / 'okulizyon.png')
-    pg.fill(T('uzun-ad'), '30'); pg.press(T('uzun-ad'), 'Tab'); k('çakışan sütun uyarısı', 'üst üste' in pg.inner_text(T('oz-hata')))
-    pg.fill(T('uzun-ad'), '25'); pg.press(T('uzun-ad'), 'Tab'); expect(pg.locator(T('oz-hata'))).to_have_count(0); pg.click(T('pencere-tamam'))
+    pg.fill(T('uzun-ad'), '30'); pg.press(T('uzun-ad'), 'Tab'); k('binen sütunlar kendiliğinden kaydı, bölüm açık kaldı', pg.locator(T('oz-hata')).count() == 0 and pg.input_value(T('bas-sinif')) == '41' and pg.input_value(T('bas-cevap')) == '45' and 'Sınıf' in pg.inner_text(T('oz-kayan')) and pg.locator(T('uzun-ad')).is_visible()); pg.screenshot(path=CIKTI / 'sutun.png')
+    pg.click(T('oz-geri')); k('kaydırma geri alınıyor', pg.input_value(T('bas-sinif')) == '36' and pg.input_value(T('uzun-ad')) == '25'); pg.fill(T('uzun-tc'), '11'); pg.press(T('uzun-tc'), 'Tab')
+    k('ikinci değişiklikte de açık, çakışma yok', pg.locator(T('uzun-tc')).is_visible() and pg.locator(T('oz-hata')).count() == 0 and pg.input_value(T('bas-tc')) == '40', pg.input_value(T('bas-tc'))); pg.click(T('oz-geri'))
+    expect(pg.locator(T('oz-hata'))).to_have_count(0); pg.click(T('pencere-tamam'))
     txt = giden_al(pg, r'^okulizyon-TYT-.*\.txt$')[1]; (CIKTI / 'okulizyon.txt').write_bytes(txt); satir = txt.decode('cp1254').split('\r\n')[:-1]
     bek = {no: (kt, ''.join(c)) for no, kt, c in cevap}
     k('Okulizyon TXT: satır sayısı, sabit genişlik', len(satir) == len(op) and {len(s) for s in satir} == {40 + 125}, [len(s) for s in satir])

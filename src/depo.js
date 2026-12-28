@@ -50,6 +50,17 @@
     });
     return klasor('');
   }
+  // Tek onayla kayıt: tarayıcı klasörü sormadan seçtirmez, ama hazır adla "Kaydet" dedirtebilir. Seçilen tek dosya (S.R.dosya) kayıt klasörü gibi kullanılır.
+  function dosyaKlasoru(d) {
+    const yok = () => { const e = new Error('Dosya yok'); e.name = 'NotFoundError'; return e; };
+    const klasor = (yol) => ({
+      kind: 'directory', name: d.name, queryPermission: (o) => d.queryPermission(o), requestPermission: (o) => d.requestPermission(o),
+      async getDirectoryHandle(a) { return klasor(yol ? yol + '/' + a : a); },
+      async getFileHandle(a) { if (yol === KAYIT_KL && a === DOSYA) return d; throw yok(); },
+      async removeEntry() { /* yok */ },
+    });
+    return klasor('');
+  }
   // ---------- IndexedDB ----------
   let dbSoz = null;
   function dbAc() {
@@ -96,7 +107,7 @@
 
   // ---------- durum ----------
   const S = {
-    R: { surum: 0, veri: null, iz: null, temel: null, kirli: false, zaman: '', tutamac: null, indirilen: null },
+    R: { surum: 0, veri: null, iz: null, temel: null, kirli: false, zaman: '', tutamac: null, dosya: null, indirilen: null },
     surum: 0,
     degisim: 0,          // her kaydet() çağrısında artar
     yerelKirli: false, yerelYaziyor: false, yerelSoz: null,
@@ -119,7 +130,7 @@
             const hedef = S.surum;
             await idbIslem(yolBilgi.anahtar, (k) => {
               if ((k ? k.surum : 0) !== hedef) throw hataYap('ESKI_SEKME', 'Başka sekme değiştirdi');
-              return { yaz: Object.assign({}, S.R, { surum: hedef + 1 }, MOBIL ? { tutamac: null } : null) };
+              return { yaz: Object.assign({}, S.R, { surum: hedef + 1 }, MOBIL || S.R.dosya ? { tutamac: null } : null) };
             });
             S.surum = hedef + 1;
             S.R.surum = S.surum;
@@ -328,7 +339,7 @@
       Depo.apiVar = KLASOR_OLUR();
       const k = await idbOku(yolBilgi.anahtar);
       if (k) { S.R = Object.assign(S.R, k); S.surum = k.surum || 0; S.R.surum = S.surum; }
-      if (MOBIL) S.R.tutamac = mobilKlasor();
+      if (MOBIL) S.R.tutamac = mobilKlasor(); else if (S.R.dosya) S.R.tutamac = dosyaKlasoru(S.R.dosya);
       const sonuc = await karariVer();
       sonuc.apiVar = Depo.apiVar;
       sonuc.klasorAd = S.R.tutamac ? S.R.tutamac.name : '';
@@ -347,13 +358,27 @@
       }
       try { await t.getFileHandle(yolBilgi.htmlAd); } catch (e) { return { tamam: false, neden: 'YANLIS_KLASOR', klasorAd: t.name }; }
       S.engel = false;
-      S.R.tutamac = t;
+      S.R.tutamac = t; S.R.dosya = null;
       const sonuc = await karariVer();
       yerelArka();
       sonuc.tamam = true; sonuc.klasorAd = t.name;
       if (sonuc.kirli && sonuc.kaynak !== 'cakisma') { S.degisim++; zamanla(); }
       return sonuc;
     },
+
+    // Kullanıcı tıklamasıyla: "Kaydet" penceresi, adı ve yeri hazır. Ad tarihli: var olan bir kaydın üstüne yazılmasın
+    async dosyaSec(ad) {
+      let d;
+      try { d = await globalThis.showSaveFilePicker({ id: 'nsr-kayit', startIn: 'documents', suggestedName: ad, types: [{ description: 'NSR Panel kaydı', accept: { 'text/plain': ['.txt'] } }] }); } catch (e) { return { tamam: false, neden: e && e.name === 'AbortError' ? 'DOSYA_VAZGECILDI' : 'SECILEMEDI' }; }
+      S.engel = false; S.R.dosya = d; S.R.tutamac = dosyaKlasoru(d); S.R.kirli = S.R.veri != null; S.R.temel = null;
+      const sonuc = await karariVer(); yerelArka();
+      sonuc.tamam = true; sonuc.klasorAd = d.name;
+      if (S.R.veri != null) { S.degisim++; zamanla(); }
+      return sonuc;
+    },
+    dosyaVar: () => typeof globalThis.showSaveFilePicker === 'function' && !MOBIL && !document.querySelector('meta[name="sinav-deneme"]'),
+    tekDosya: () => !!S.R.dosya,
+    kayitCoz, // kayıt dosyası yedek gibi de yüklenebilir
 
     // Kullanıcı tıklamasıyla: kayıtlı klasör için yazma izni iste
     async izinIste() {
@@ -369,7 +394,7 @@
     },
 
     // Klasör tutamacı: yalnız izin verilmişse
-    async klasor() { return !MOBIL && (await izinSor()) === 'granted' ? S.R.tutamac : null; },
+    async klasor() { return !MOBIL && !S.R.dosya && (await izinSor()) === 'granted' ? S.R.tutamac : null; },
     // Excel'in arandığı klasörler: Dosyalar/Gelen, sonra önceki sürümlerin yerleri
     async excelKlasorleri() {
       const t = await Depo.klasor();

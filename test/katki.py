@@ -7,8 +7,11 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from ortak import BASLANGIC_JS, KOK, Sonuclar, Sunucu, raporla, tarayici_baslat
 C = Path(sys.argv[1]); T = lambda a: f'[data-test={a}]'; S = Sonuclar('katki'); k = S.kontrol; V = Path(tempfile.mkdtemp(prefix='nsr-katki-')); KAPI = '18262'; U = f'http://127.0.0.1:{KAPI}/'
-al = subprocess.Popen([sys.executable, KOK / 'yayin/katki/sunucu.py'], env=dict(os.environ, KATKI_KLASOR=str(V), KATKI_KAPI=KAPI, KATKI_DINLE='127.0.0.1')); time.sleep(.6)
+al = subprocess.Popen([sys.executable, KOK / 'yayin/katki/sunucu.py'], env=dict(os.environ, KATKI_KLASOR=str(V), KATKI_KAPI=KAPI, KATKI_DINLE='127.0.0.1', KATKI_IP_SAAT='100000')); time.sleep(.6)
 sunucu = Sunucu(); d, url = sunucu.kopya('t'); konsol, istek = [], []; okul = json.loads((C / 'okul.json').read_text())
+def get(y):
+    try: return urllib.request.urlopen(U + y).status
+    except urllib.error.HTTPError as e: return e.code
 def yolla(b, **ek):
     try: return urllib.request.urlopen(urllib.request.Request(U, data=b, headers=ek)).status
     except urllib.error.HTTPError as e: return e.code
@@ -33,6 +36,6 @@ try:
     kotu = [b'{', b'[]', b'{"bicim":1}', json.dumps({'bicim': 1, 'sayfalar': [base64.b64encode(b'<script>').decode()]}).encode(), json.dumps({'bicim': 1, 'kagitlar': [{'bolum': [{'cevap': 'A'}]}]}).encode()]
     k('bozuk istek geri çevrildi', [yolla(x) for x in kotu] == [400] * 5); n0 = len(list(V.iterdir())); k('geri çevrilen iz bırakmadı', n0 == 1, n0)
     k('klasör dışına yazılamaz', yolla(json.dumps({'bicim': 1, 'kagitlar': [{'form': '../../x', 'bolum': [{'cevap': '../y', 'jpeg': jp}]}]}).encode()) == 200 and len(list(V.iterdir())) == 2)
-    k('okunacak bir şey yok', json.loads(urllib.request.urlopen(U + '../katki.json').read()) == {'katki': 1}); k('saatlik sınır', 429 in [yolla(b'{') for _ in range(60)])
+    k('yalnız sağlık denetimi okunur', json.loads(urllib.request.urlopen(U + 'saglik').read()) == {'katki': 1} and [get(x) for x in ('katki.json', '../katki.json', 'a/b')] == [404] * 3); k('saatlik sınır', 429 in [yolla(b'{') for _ in range(60)])
 finally: al.kill(); sunucu.kapat()
 sys.exit(0 if raporla({'t': S.liste}) else 1)

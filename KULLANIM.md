@@ -18,7 +18,7 @@ Her değişiklik kendiliğinden o bilgisayardaki tarayıcıya kaydedilir. Bu yü
 - Tarayıcı verilerini silmeden ya da bilgisayar değiştirmeden önce **Ayarlar → Yedek indir**.
 - İndirdiğin paneli başka klasöre taşırsan, açılışta **Buraya getir** ile kaydını alırsın.
 
-**Klasöre de yazsın istersen** (isteğe bağlı, Chrome ve Edge): **Ayarlar → Kayıt yeri → Klasör göster**, panelin klasörünü seç, tarayıcı sorunca **İzin ver**'e bas (seçili gelen düğme "İzin Verme"dir). Kayıt klasörle taşınır, `Dosyalar/Gelen` içine koydukların kendiliğinden okunur. Tarayıcı bu izni her açılışta yeniden ister: üstteki **Klasöre de yaz**.
+**Dosya olarak da dursun istersen** (Chrome ve Edge): **Ayarlar → Kayıt yeri → Dosyaya da kaydet**, açılan pencerede yalnız **Kaydet**'e bas; adı ve yeri (Belgeler) hazır gelir. Sonraki değişiklikler o dosyaya kendiliğinden yazılır. Tarayıcı izni her açılışta bir kez sorabilir: **İzin ver**. Bu dosyayı başka bilgisayarda **Yedek yükle** ile açabilirsin. `Dosyalar/Gelen` klasörünün kendiliğinden okunmasını istersen aynı yerde **Bunun yerine klasör göster**.
 
 **Başkasına göndermek için:** **Ayarlar → Paneli paylaş**. Karekod, WhatsApp ya da bağlantı. Kayıtların gitmez, yalnız programın adresi gider.
 
@@ -48,9 +48,13 @@ Bu dördünde aynı şubeden olanlar yan yana gelmez.
 Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
 
 ## Optik ve Okulizyon
-1. **Yazdır → Optik formlar**: her öğrencinin adı basılı form. Soru sayısı sınavı düzenlerken değişir (TYT, AYT, YDT, LGS hazır).
+1. **Yazdır → Optik formlar**: her öğrencinin adı basılı form. Soru sayısı sınavı düzenlerken değişir (TYT, AYT, YDT, LGS hazır). Bir sayfaya **2, 3 ya da 4** form da basabilirsin: 2'li yaklaşık 145, 3'lü ve 4'lü yaklaşık 70 soruya kadar. Yazıcıda yatay/dikey ayarı gerekmez, kesme çizgisinden kesersin. Kesmeden taratırsan da her form ayrı okunur.
 2. Formları **Tara** ile okut, sonra **Eksik yoklaması**'na bak.
-3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**. Yayınevi denemelerinde cevap anahtarı seçtiğin sınavla gelir. Okulizyon doğru anahtarı kitapçık türüne (A/B) göre seçer; kitapçığı okunmayan öğrenci varsa panel söyler, dosyayı vermeden düzelt.
+3. **Yoklama ve optik → Okulizyon dosyası**: `.txt` dosyası `Dosyalar/Giden` içine gelir. İlk seferde ekrandaki sütun tablosunu Okulizyon'da bir kez tanımla (Sınav Yükleme → Optik form yanındaki **+**). Bir sütunu büyütürsen binenler kendiliğinden kayar, panel hangilerini kaydırdığını yazar. Sonra: sınavı seç → formu seç → dosyayı gönder → **Değerlendir**. Yayınevi denemelerinde cevap anahtarı seçtiğin sınavla gelir. Okulizyon doğru anahtarı kitapçık türüne (A/B) göre seçer; kitapçığı okunmayan öğrenci varsa panel söyler, dosyayı vermeden düzelt.
+
+### Numara, isim ve T.C.
+- Numara tutuyor ve isim kısmen uyuyorsa (ikinci adını yazmamış gibi) panel sorun saymaz. İsim bambaşkaysa kâğıdı gösterip sorar.
+- T.C. sütununa telefonunu yazan öğrenciyi panel ayırır. Bir kez doğru okunan T.C. o öğrenciye kaydedilir: sonra kodlamasa da Okulizyon dosyasına yazılır, kâğıdın kimin olduğunu bulmaya da yardım eder. Bu bilgi yalnız senin cihazlarında durur.
 
 ### Okuma hatasını düzeltme
 Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıttaki satırı görür, doğru şıkka dokunursun. Öğrenci numarası, kitapçık, T.C., sınıf/şube, alan, oturum da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.
@@ -60,6 +64,9 @@ Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama
 1. **Tara** → kamerayı aç, ilk formu göster (dolu olabilir), **Bu formu tanıt**'a bas.
 2. Panel kâğıdı düzleştirir, bölümleri kendisi bulur ve ne olduklarını tahmin eder. Yanlış ya da **?** olan kutuya dokun, ne olduğunu seç: Numara, İsim, Kitapçık, Ders, T.C., Sınıf, Şube, Alan, Oturum, Grup no, Kullanma. Soru sayısı yanlışsa **Sayı yanlış**, bulunamayan bölüm varsa **Eksik bölüm ekle**. Sonra **Doğru, devam**.
 3. Sonunda okuduğunu gösterir. Doğruysa forma ad verip kaydet. **paylaş** ile form tanımını başka cihaza verebilirsin.
+4. Paylaşma adresi tanımlıysa kaydedince "Bu formu başka okullar da kullansın mı?" diye sorar. Gidecek resimde işaretler boşaltılmıştır; kâğıtta elle yazılmış ad ya da imza varsa parmağınla üstünü boyar, kutuyu işaretleyip gönderirsin. **Hayır** dersen bir şey gitmez; sonradan **Tanıdığım optikler** listesinde **Başka okullarla paylaş** ile gönderebilirsin.
+
+Başka okulların gönderip onaylanan formları güncellemeyle kendiliğinden gelir (**Hazır formlar**); yeni panel sürümü beklemen gerekmez. Aynı anda en çok 24 tanesi kullanılır, kullanmadığını kapatabilirsin. Kendi tanıttığın aynı form varsa seninki kullanılır.
 
 ### Art arda tarama
 1. **Tara** → **Kamerayı aç**. Kâğıtları önünden geçir, düğmeye basma. Tek kare yetmezse panel aynı kâğıdın farklı karelerini birleştirir.

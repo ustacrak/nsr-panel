@@ -39,5 +39,5 @@
     // Firefox klasöre yazamaz, Chrome da .html yazmayı engelleyebilir: o zaman yeni panel indirilir (hata.html)
     for (const [yol, b] of yazilacak) if (!await D.dosyaYaz(yol, b) && /\.html$/.test(yol)) throw Object.assign(new Error('Klasöre yazılamadı.'), { html: b });
   }
-  globalThis.Guncelle = { surum, kontrol, uygula, yeniMi };
+  globalThis.Guncelle = { surum, kontrol, uygula, yeniMi, kok };
 })();

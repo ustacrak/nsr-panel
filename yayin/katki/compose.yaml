@@ -1,4 +1,4 @@
-# Geliştirmeye katkı alıcısı (Pi). Gelenler ./veri altına, her gönderi kendi klasörüne. Silmek için: rm -r veri/*_KOD
+# Geliştirmeye katkı alıcısı (Pi). Gelenler ./veri altına, her gönderi kendi klasörüne. Silmek için: rm -r veri/*_KOD. Gelen formlar veri/form_*_KOD altında bekler; onay: yayin/formlar.mjs
 services:
   katki:
     image: python:3.12-alpine
@@ -12,4 +12,26 @@ services:
     pids_limit: 64
     restart: unless-stopped
     ports: ["127.0.0.1:8262:8000"]
+    environment:
+      KATKI_BILDIR: "${KATKI_BILDIR:-}"   # telefon haberi (ntfy adresi, gizli): compose klasöründeki .env dosyasına yaz, depoya koyma; boşsa kapalı
+      KATKI_VEKIL: "172.16.0.0/12,192.168.0.0/16"   # docker köprüsü: 127.0.0.1'e açılan vekilden gelen X-Forwarded-For'a güvenilir (hız sınırı gerçek istemciye göre)
     volumes: ["./sunucu.py:/s/sunucu.py:ro", "./veri:/veri"]
+  # İnceleme sayfası (bizim taraf): AYRI süreç ve kapı. ASLA internete açma: yalnız Tailscale (tailscale serve --https=8263 http://127.0.0.1:8263).
+  # Alıcının kapısından (8262) bu sayfaya erişilemez; ikisi yalnız ./veri klasörünü paylaşır (karar.json).
+  yonetim:
+    image: python:3.12-alpine
+    container_name: nsr-yonetim
+    command: python -u /s/yonetim.py
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 32
+    restart: unless-stopped
+    ports: ["127.0.0.1:8263:8000"]
+    environment:
+      YONETIM_DINLE: "0.0.0.0"   # kapsayıcı içi; dışarıya yalnız yukarıdaki 127.0.0.1:8263 açılır
+      PYTHONDONTWRITEBYTECODE: "1"
+      # YONETIM_HOST: ".ornek.ts.net"   # Tailscale dışında bir ad kullanıyorsan buraya ekle (.ts.net ve 100.x adresleri zaten izinli)
+    volumes: ["./sunucu.py:/s/sunucu.py:ro", "./yonetim.py:/s/yonetim.py:ro", "./veri:/veri"]

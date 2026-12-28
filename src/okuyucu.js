@@ -219,7 +219,7 @@
       cevaplar[q.bolum] += s.s >= 0 ? harf[s.s] : s.s === -2 ? '*' : ' ';
       if (!s.kesin) supheli.push({ bolum: q.bolum, no: q.no });
     }
-    const kt = secim(k, [0, 1, 2, 3].map((i) => [K.KITAPCIK.x + i * K.KITAPCIK.ara, K.KITAPCIK.y]), 1.95);
+    const t = K.kitapcik(form), kt = secim(k, [0, 1, 2, 3].map((i) => [t.x + i * t.ara, t.y]), t.r);
     let no = '';
     if (yedek) {
       const N = K.NO_IZGARA;
