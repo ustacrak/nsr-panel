@@ -51,7 +51,7 @@
   // ---------- yayınevi formu (QR'sız) ----------
   const BILGI = ['tc', 'sinif', 'sube', 'alan', 'oturum', 'grup'];
   // İki okumanın dolu yerleri tutmuyorsa başka kâğıttır
-  function baskaKagit(a, b) { let n = 0, e = 0; a.forEach((x, i) => { const y = b[i] || ''; for (let j = 0; j < Math.max(x.length, y.length); j++) { const p = x[j] || ' ', q = y[j] || ' '; if (p === ' ' && q === ' ') continue; n++; if (p === q) e++; } }); return n >= 8 && e / n < 0.6; }
+  function baskaKagit(a, b) { let n = 0, e = 0; a.forEach((x, i) => { const y = b[i] || ''; for (let j = 0; j < Math.max(x.length, y.length); j++) { const p = x[j] || ' ', q = y[j] || ' '; if (p === ' ' && q === ' ') continue; n++; if (p === q) e++; } }); return n >= 8 && e / n < 0.9; }
   // Kâğıdı (Akis: karelerin birleşimi) öğrenciye yazar, listeye koyar. Daha net kare geldikçe yeniden çağrılır, kaydı iyileştirir.
   function kagitYaz(k) {
     if (k.atla) return null;
@@ -103,6 +103,11 @@
     s.tur = kr.supheli || yarim.length || not ? 'uyari' : 'tamam';
     N().degisti();
   }
+  // Sahibi bulunamayan kâğıtlar sırayla gösterilir; ilk: önce bu kâğıt
+  function sahipSor(ilk) {
+    const l = T.sayfalar.filter((s) => s.bekleyen && (!ilk || !ilk.oturum || s.oturum === ilk.oturum)), i = Math.max(0, l.indexOf(ilk));
+    globalThis.Sahip.ac(l.slice(i).concat(l.slice(0, i)), (s, o) => { if (s.ata) s.ata(o, '', true); else isle(s, s.bekleyen, o.no); }, (s) => { const o = oturumlar().find((x) => x.id === s.oturum); return new Set(Object.keys((o && o.optik) || {})); });
+  }
   // Hangi sınav olduğu sonradan seçildi: bekleyen kâğıtlar yerleşir
   function bekleyenleriYerlestir() { T.sayfalar.filter((s) => s.sinavBekliyor).forEach(yerlestir); }
 
@@ -121,7 +126,7 @@
   }
   async function havuzAc() {
     if (!havuz) havuz = A.kur({
-      get adet() { return yerelMi ? 1 : Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 4) / 2))); },
+      get adet() { return yerelMi ? 1 : Math.max(1, Math.min(T.toplu && !mobil() ? 8 : 3, Math.floor((navigator.hardwareConcurrency || 4) * (T.toplu ? 0.75 : 0.5)))); },
       isciAc, formlar: () => Promise.all(TN.tumu().map(TN.yukle)), kimMi: (kr) => !!TN.ogrenciBul(N().veri().ogrenciler, kr).og,
       yaz: kagitYaz, qr: qrIsle, kacti: () => { T.kacan++; titre([60, 60, 60]); ileti('Az önceki kâğıdı okuyamadım, bir daha göster', 'uyari'); sayacYaz(); },
       degisti: (p) => { if (p && p === havuz.parca() && !p.kagit && !p.qrS && p.hata) ileti(p.hata === 'BOS' ? 'Bu form boş' : p.hata === 'FORM_YENI' && p.islenen > 3 ? 'Kâğıdın tamamını göster. Yeni bir formsa "Bu formu tanıt"a bas' : 'Okuyorum, sabit tut…', ''); sayacYaz(); },
@@ -238,7 +243,7 @@
           }
         };
         islemYaz(f.name + ': ' + d.adet + ' sayfa'); await new Promise((c) => setTimeout(c, 0));
-        try { await Promise.all(Array.from({ length: Math.min(3, d.adet) }, oku)); } finally { d.kapat(); }
+        try { await Promise.all(Array.from({ length: Math.min(havuz.isciSay() + 1, d.adet) }, oku)); } finally { d.kapat(); }
       }
     } finally {
       oz.durdu = top.dur; T.ipucu = oz.sinavlar; T.toplu = null;
@@ -283,6 +288,7 @@
         z.donen ? sat(z.donen + ' ters ya da yan sayfa düzeltildi') : null,
         yok.length ? sat('Yoklaması gelmeyen salon: ' + yok.map((x) => x.ad).join(', '), 'uyari-yazi') : null,
         eksik ? sat(eksik + ' öğrenci sınava girmiş ama optiği yok', 'uyari-yazi') : null,
+        T.sayfalar.some((s) => s.bekleyen) ? h('li', { sinif: 'uyari-yazi' }, T.sayfalar.filter((s) => s.bekleyen).length + ' kâğıdın sahibi bulunamadı ', h('button', { type: 'button', sinif: 'dugme kucuk', 'data-test': 'ozet-sahip', onclick: () => sahipSor(null) }, 'Kâğıtlara bak')) : null,
         z.bak.length ? sat('Bakılacak sayfa: ' + z.bak.slice(0, 30).join(', ') + (z.bak.length > 30 ? '…' : ''), 'uyari-yazi') : null),
       h('div', { sinif: 'eylemler' }, o && l.some((x) => x.optik) ? h('button', { type: 'button', sinif: 'dugme ana-dugme', 'data-test': 'ozet-okulizyon', onclick: () => okulizyon(o) }, 'Okulizyon dosyası') : null,
         o && z.yoklama ? h('button', { type: 'button', sinif: 'dugme', onclick: () => N().git('katilim/' + o.id) }, 'Yoklama') : null,
@@ -506,7 +512,7 @@
         h('div', { sinif: 'liste' }, l.map((s) => h('div', { sinif: 'satir tarama ' + s.tur, 'data-test': 'tarama' },
           h('span', { sinif: 'satir-orta' }, h('strong', null, s.baslik), s.sf ? h('span', { sinif: 'ikincil' }, s.sf + '. sayfa') : null, s.bilgi ? h('span', { sinif: 'ikincil', 'data-test': 'sayfa-bilgi' }, s.bilgi) : null, h('span', { sinif: s.tur === 'uyari' ? 'uyari-yazi' : 'ikincil' }, s.not),
             s.bekleyen ? h('span', { sinif: 'secenekler' }, h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Öğrenci no', value: s.okunan, 'aria-label': 'Öğrenci no', oninput: (e) => { s.okunan = e.target.value.trim(); } }),
-              h('button', { type: 'button', sinif: 'dugme kucuk', onclick: () => { if (!og.some((x) => x.no === s.okunan)) { N().bildir('Bu numara listede yok.'); return; } if (s.ata) s.ata(og.find((x) => x.no === s.okunan), '', true); else isle(s, s.bekleyen, s.okunan); N().ciz(); } }, 'Bu öğrenci')) : null),
+              h('button', { type: 'button', sinif: 'dugme kucuk', onclick: () => { if (!og.some((x) => x.no === s.okunan)) { N().bildir('Bu numara listede yok.'); return; } if (s.ata) s.ata(og.find((x) => x.no === s.okunan), '', true); else isle(s, s.bekleyen, s.okunan); N().ciz(); } }, 'Bu öğrenci')) : null, s.bekleyen ? globalThis.Sahip.kucuk(s, () => sahipSor(s)) : null),
           h('span', { sinif: 'satir-eylem' },
             s.tuval ? h('button', { type: 'button', sinif: 'dugme kucuk ana-dugme', 'data-test': 'sayfa-tanit', onclick: async () => { const c = await s.tuval(); T.sayfalar.splice(T.sayfalar.indexOf(s), 1); tanit(c, false); } }, 'Bu formu tanıt') : null,
             s.no && s.oturum ? h('button', { type: 'button', sinif: 'dugme kucuk' + (s.supheli ? ' ana-dugme' : ''), 'data-test': 'sayfa-duzelt', onclick: () => sayfaDuzelt(s) }, s.supheli ? 'Kontrol et' : 'Düzelt') : null,
@@ -563,7 +569,7 @@
       h('p', { sinif: 'eksik-ozet', 'data-test': 'eksik-ozet' }, h('strong', null, (l.length - eksik.length) + ' / ' + l.length), ' optik okundu. ', eksik.length ? eksik.length + ' öğrencinin optiği yok.' : 'Eksik yok.'),
       a ? h('p', { sinif: 'ikincil', role: 'status' }, a + ' kâğıt hâlâ arkada okunuyor.') : '');
     if (sahipsiz.length) kok.append(h('h2', { sinif: 'alt-baslik' }, 'Sahibi bulunamayan ' + sahipsiz.length + ' kâğıt'), h('div', { sinif: 'liste' }, sahipsiz.map((s) => h('div', { sinif: 'satir tarama uyari', 'data-test': 'sahipsiz' }, h('span', { sinif: 'satir-orta' }, h('strong', null, s.baslik), h('span', { sinif: 'uyari-yazi' }, s.not),
-      h('select', { 'aria-label': 'Bu kâğıt kimin', 'data-test': 'sahip-sec', onchange: (e) => { const k = veri.ogrenciler.find((x) => x.no === e.target.value); if (k) { s.ata(k, '', true); N().ciz(); } } }, h('option', { value: '' }, 'Bu kâğıt kimin?'), eksik.map((x) => h('option', { value: x.no }, x.ad + ' · ' + x.sube + ' · ' + x.no))))))));
+      h('select', { 'aria-label': 'Bu kâğıt kimin', 'data-test': 'sahip-sec', onchange: (e) => { const k = veri.ogrenciler.find((x) => x.no === e.target.value); if (k) { s.ata(k, '', true); N().ciz(); } } }, h('option', { value: '' }, 'Bu kâğıt kimin?'), eksik.map((x) => h('option', { value: x.no }, x.ad + ' · ' + x.sube + ' · ' + x.no))), globalThis.Sahip.kucuk(s, () => sahipSor(s)))))));
     const salonlar = [...new Set(l.map((x) => x.salon))];
     for (const s of salonlar) {
       const e = eksik.filter((x) => x.salon === s), n = l.filter((x) => x.salon === s).length; if (!e.length) continue;

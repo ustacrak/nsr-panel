@@ -74,7 +74,7 @@
         if (!y) { geri = true; x.yerel = true; kuyruk.push(x); i.dinlen = Date.now() + 4000; setTimeout(dagit, 4050); return; } // cihaz gitti ya da formu bilmiyor: kare kaybolmaz
         const g = Date.now() - t0; i.sure = i.sure ? i.sure * 0.7 + g * 0.3 : g; if (i.kim) say.uzak++; else say.yerel++;
         p.sonuc = y.tip === 'hata' ? y : null; const kose = y.g ? y.g.kose : y.kose; if (kose && t0 >= (p.koseZ || 0)) { p.koseZ = t0; p.kose = kose.map((k) => [k[0] / en, k[1] / en]); }
-        if (y.tip === 'form' && !y.g.im && !(p.kagit && L.ayniMi(p.kagit.birlesik, y.g) >= 0.5)) { const r = await i.sor({ tur: 'im' }); if (kapali) return; if (r && r.im) y.g.im = r.im; } // eldekinden net değildi, resim gelmedi; ama kâğıt değişmiş
+        if (y.tip === 'form' && !y.g.im && !(p.kagit && p.kagit.id === y.id && ayni(p.kagit, y.g, null, true) >= 0.5)) { const r = await i.sor({ tur: 'im' }); if (kapali) return; if (r && r.im) y.g.im = r.im; } // eldekinden net değildi, resim gelmedi; ama kâğıt değişmiş
         if (y.tip === 'form') { once = 'form'; topla(p, y); } else if (y.tip === 'qr') { once = 'qr'; p.iyi++; await o.qr(y, i.sor, p); } else if (y.kod !== 'ISCI') { p.hata = y.kod; if (y.kod === 'KAYIK' || y.kod === 'KOSE_YOK') p.gorundu = true; }
       } finally { p.icerde--; if (!geri) { p.islenen++; if (!kapali) o.degisti(p); } }
     }
@@ -93,9 +93,10 @@
 
     // ---------- aynı kâğıdın kareleri ----------
     const net = (g) => g.keskin * g.uyum * g.blok.reduce((t, v) => t + v, 0);
+    const ayni = (k, g, kr, yakin) => L.ayniKagit(k.F, k.birlesik, g, kr && [k.kr.noKesin ? k.kr.no : '', kr.noKesin ? kr.no : ''], yakin);
     function bul(p, id, g, kr) {
       let en = null, bilinmez = null;
-      for (const k of kagitlar) if (k.id === id) { const v = L.ayniMi(k.birlesik, g); if (v < 0) bilinmez = k === p.kagit || (kr.no && k.kr.no === kr.no && k.kr.ad === kr.ad) ? k : bilinmez; else if (v >= 0.5 && (!en || v > en[0])) en = [v, k]; }
+      for (const k of kagitlar) if (k.id === id) { const v = ayni(k, g, kr, k === p.kagit); if (v < 0) bilinmez = k === p.kagit || (kr.no && k.kr.no === kr.no && k.kr.ad === kr.ad) ? k : bilinmez; else if (v >= 0.5 && (!en || v > en[0])) en = [v, k]; }
       return en ? en[1] : bilinmez;
     }
     // p: parça ya da null (dosyadan). → kâğıt, boş formsa null
@@ -103,7 +104,7 @@
       const f = F.get(y.id), g = y.g; if (!f) return null;
       const ilk = L.karar(f, g);
       if (ilk.isaret.length < 3 + ilk.supheli * 0.15) { if (p) { p.iyi++; p.hata = 'BOS'; } return null; }
-      let k = bul(p || {}, y.id, g, ilk);
+      let k = p ? bul(p, y.id, g, ilk) : null; // dosyadan gelen her sayfa ayrı kâğıttır
       if (p) { // gevşek oturan ya da yarısı seçilmeyen kare (el, sallantı, üst üste iki kâğıt) daha iyisi varken karışmaz; hep böyle geliyorsa eldekiyle yetinilir
         const gevsek = (iyi ? g.uyum < iyi * 0.9 : g.zayif < 0.31) || ilk.supheli > 0.4 * ilk.bolumler.reduce((t, b) => t + b.soru, 0);
         if (gevsek && !(k && k.tamam) && (p.gevsek = (p.gevsek || 0) + 1) < 7) { p.gorundu = true; if (k) { p.iyi++; p.kagit = k; k.parcalar.add(p); k.son = Date.now(); } else p.hata = 'KAYIK'; return k; }
@@ -138,7 +139,7 @@
     // Şu an önde duran dışında okunmayı bekleyen kâğıt sayısı
     const arkada = () => { const s = new Set(); kuyruk.forEach((x) => { if (x.p !== parca && !doydu(x.p)) s.add(x.p); }); parcalar.forEach((p) => { if (p !== parca && p.icerde && !doydu(p)) s.add(p); }); return s.size; };
     return {
-      hazirla, ver, tek, dosya, turu: () => once, yardim, say, formlar: () => [...F.keys()], yardimci: () => new Set(uzaklar.map((i) => i.kim)).size, topla, yeniParca: yeni, bitenler, arkada, bekleyen, doydu, kagitlar,
+      hazirla, isciSay: () => isciler.length, ver, tek, dosya, turu: () => once, yardim, say, formlar: () => [...F.keys()], yardimci: () => new Set(uzaklar.map((i) => i.kim)).size, topla, yeniParca: yeni, bitenler, arkada, bekleyen, doydu, kagitlar,
       parca: () => parca || yeni(), bosta: () => !kuyruk.length && !istek.length && isciler.concat(uzaklar).every((i) => !i.mesgul),
       unut: (k) => { const i = kagitlar.indexOf(k); if (i >= 0) kagitlar.splice(i, 1); }, sifirla: () => { kuyruk.length = 0; kagitlar.length = 0; parcalar.clear(); parca = null; },
     };

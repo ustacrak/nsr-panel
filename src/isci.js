@@ -22,6 +22,7 @@
   }
   function kur(gonder) {
     const F = new Map(); let son = null;
+    let sonSayfa = null; // taranmış yığında kâğıtlar hep aynı yere düşer: önceki sayfanın yeri baştan aramayı atlatır
     let iz = null, iyi = 0; // son okunan formun yeri: sıradaki karede kâğıt büyük olasılıkla oradadır. iyi: bu ışıkta ulaşılan uyum
     // Tanınan formlardan hangisi: önce son görülen yer, tutmazsa ya da gevşek oturduysa baştan arama. esik: eldeki resim daha netse resim çıkarılmaz.
     // tek: arkası gelmeyecek fotoğraf; acele edilmez, bütün varsayımlar denenir
@@ -48,18 +49,24 @@
       return en ? ver(...en) : red;
     }
     function sayfa(r) {
-      const l = [], red = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: 0 }; let id = null;
+      const l = [], red = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: 0 }; let id = null, enIyi = null;
       let deneme = 0;
       for (const [k, n] of ikiTonlu(r) ? YUMUSAK : INCELIK) {
+        if (deneme === 2 && l.length === 2 && l.every((g) => g.zayif > F.get(id).oturt.iyi * 0.98) && L.tutar(l[0], l[1])) break; // ikisi de sapasağlam ve aynı şeyi okudu
         if (deneme++ === 4) { if (!l.length) break; if (!L.uzlastir(l).zayifBolum.length) break; }
         const q = yumusat(k > 1 ? S.kucult(r, k) : r, n), oran = r.w / q.w; let en = null;
-        for (const [no, f] of id ? [[id, F.get(id)]] : F) { const g = L.kilitle(f, q, { aday: globalThis.Oturt.adaylar(f, q, null, true) }); if (g.neden) { if (g.puan > red.puan) { red.kod = g.neden; red.puan = g.puan; } } else if (!en || g.uyum > en[1].uyum) en = [no, g]; }
+        if (sonSayfa && F.has(sonSayfa.id) && (!id || id === sonSayfa.id) && Math.abs(sonSayfa.w - r.w) < 12 && Math.abs(sonSayfa.h - r.h) < 12) {
+          const f = F.get(sonSayfa.id), g = L.kilitle(f, q, { onceki: [Object.assign({}, sonSayfa.yer, { m: sonSayfa.yer.m.map((v) => v / oran) })], yalniz: true });
+          if (!g.neden && g.zayif > f.oturt.iyi * 0.9) en = [sonSayfa.id, g];
+        }
+        if (!en) for (const [no, f] of id ? [[id, F.get(id)]] : F) { const g = L.kilitle(f, q, { aday: globalThis.Oturt.adaylar(f, q, null, true) }); if (g.neden) { if (g.puan > red.puan) { red.kod = g.neden; red.puan = g.puan; } } else if (!en || g.uyum > en[1].uyum) en = [no, g]; }
         if (!en) continue;
-        id = en[0]; en[1].kose = en[1].kose.map(([x, y]) => [x * oran, y * oran]); l.push(en[1]);
+        id = en[0]; if (!enIyi || en[1].uyum > enIyi.uyum) enIyi = { uyum: en[1].uyum, yer: Object.assign({}, en[1].yer, { m: Array.from(en[1].yer.m, (v) => v * oran) }) }; en[1].kose = en[1].kose.map(([x, y]) => [x * oran, y * oran]); l.push(en[1]);
       }
       if (!l.length) return red;
-      const g = L.uzlastir(l);
+      const g = L.uzlastir(l); if (l.length === 2 && deneme === 2) g.zayifBolum = [];
       for (const n of g.zayifBolum) { g.blok[n] = Math.min(g.blok[n], 0.5); g.halka[n] = new Float32Array(g.halka[n].length); } // görülmemiş sayılır: her sorusu "kontrol et"
+      sonSayfa = { id, yer: enIyi.yer, w: r.w, h: r.h };
       son = null; sonIm = g.im; g.im = sonIm(); return { tip: 'form', id, g };
     }
     function qr(r, boylar) {

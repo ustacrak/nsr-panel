@@ -60,6 +60,7 @@ const kendi = {
   AKIS: kacis(oku('akis.js'), 'script'),
   TANIT: kacis(oku('tanit.js'), 'script'),
   TARA: kacis(oku('tara.js'), 'script'),
+  SAHIP: kacis(oku('sahip.js'), 'script'),
   PAYLAS: kacis(oku('paylas.js'), 'script'),
   KATKI: kacis(oku('katki.js'), 'script'),
   ESIT: kacis(oku('esit.js'), 'script'),

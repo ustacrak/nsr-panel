@@ -100,11 +100,22 @@
 
   // ---------- birleştirme ----------
   const DOLU = 0.6, IZ = 0.18;
-  // İki gözlem aynı kâğıt mı: işaretlerin ortak görünen yerlerde örtüşme oranı → 0–1, karşılaştırılamıyorsa -1
-  function ayniMi(g, h) {
+  // İki gözlemin işaretleri ortak görünen yerlerde ne kadar örtüşüyor → 0–1, karşılaştırılamıyorsa -1. bak(b): yalnız bu bölümler
+  function ayniMi(g, h, bak) {
     let n = 0, u = 0;
-    g.net.forEach((v, b) => { const z = h.net[b], q = g.halka[b], k = h.halka[b]; for (let i = 0; i < v.length; i++) { if (!(q[i] > ESIK && k[i] > ESIK)) continue; const x = v[i], y = z[i]; if (x > 0.75 || y > 0.75) { n++; if (Math.min(x, y) > 0.35) u++; } } });
+    g.net.forEach((v, b) => { if (bak && !bak(b)) return; const z = h.net[b], q = g.halka[b], k = h.halka[b]; for (let i = 0; i < v.length; i++) { if (!(q[i] > ESIK && k[i] > ESIK)) continue; const x = v[i], y = z[i]; if (x > 0.75 || y > 0.75) { n++; if (Math.min(x, y) > 0.35) u++; } } });
     return n < 6 ? -1 : u / n;
+  }
+  // Aynı öğrencinin kâğıdı mı → örtüşme (0,5 ve üstü: aynı) | -1 bilinmiyor. Aynı sınavda cevaplar benzer (doğrular ortak): 69 gerçek kâğıtta iki ayrı
+  // öğrencinin cevapları %89'a kadar örtüştü, numara ve isimleri en çok %50. Bu yüzden önce kimliğe bakılır; cevaba ancak kimlik yoksa ve sıkı bakılır.
+  // no: iki okumanın kesin numaraları (biri kesin değilse boş) · yakin: arada kâğıt değişmedi, kamera kıpırdamadan duruyor
+  function ayniKagit(F, g, h, no, yakin) {
+    const t = F.sablon.alanlar.map((a) => a.tur), v = ayniMi(g, h); if (v < 0) return v;
+    const k = ayniMi(g, h, (b) => ['no', 'ad', 'tc'].includes(t[b])), c = ayniMi(g, h, (b) => t[b] === 'cevap');
+    if (no && no[0] && no[1] && no[0] !== no[1]) return Math.min(v, 0.4); // iki kesin numara ayrı: adları benzese de iki ayrı öğrenci
+    if (k >= 0.6) return Math.max(v, 0.5);
+    if (k >= 0) return k >= 0.3 && c >= 0.93 ? v : Math.min(v, 0.4); // yarım tutan kimlik (parmak, bulanıklık) ancak birebir cevapla aynı kâğıttır; şüphede iki kâğıt sayılır, kaybolmaz
+    return c >= (yakin ? 0.6 : 0.93) ? Math.max(v, 0.5) : Math.min(v, 0.4);
   }
   // Gözlemler → tek gözlem: her yuvarlak onu gören karelerin ortalaması. İyi oturan kare gevşek oturanı ezer; görünmeyen yer (parmak, parlama) sayılmaz sayılır.
   function birlestir(l) {
@@ -122,14 +133,15 @@
     return Object.assign({}, en, { net: b.map((x) => x.net), halka: b.map((x) => x.halka), blok: b.map((x) => x.halka.reduce((t, v) => t + (v > ESIK), 0) / x.halka.length) });
   }
 
+  const farkli = (p, q) => { let t = 0; for (let i = 0; i < p.length; i++) if (Math.abs(p[i] - q[i]) > 0.5) t++; return t; };
+  const tutar = (g, h) => g.net.every((v, b) => !farkli(v, h.net[b])); // iki okuma her yuvarlakta anlaşıyor
   // Aynı sayfanın ayrı incelikteki okumaları → tek gözlem. Bölüm bölüm bakılır: en iyi oturan okuma ve onu tutanlar alınır, kayık oturanlar dışarıda kalır.
   // (Çoğunluğa bakılmaz: ayrı incelikler aynı yanlış yere kayabiliyor, ama uyumları düşük kalıyor.) zayifBolum: en iyiyi ikiden az okumanın tuttuğu bölümler
   function uzlastir(l) {
     const g = Object.assign({}, birlestir(l)), en = l.reduce((p, q) => (q.uyum > p.uyum ? q : p)), zayifBolum = [];
     for (const a of ['net', 'halka', 'blok']) g[a] = g[a].slice();
-    const farkli = (p, q) => { let t = 0; for (let i = 0; i < p.length; i++) if (Math.abs(p[i] - q[i]) > 0.5) t++; return t > 2; };
     g.net.forEach((_, n) => {
-      const k = l.filter((y) => !farkli(en.net[n], y.net[n])); if (k.length < 3) zayifBolum.push(n);
+      const k = l.filter((y) => farkli(en.net[n], y.net[n]) <= 2); if (k.length < 3) zayifBolum.push(n);
       if (k.length < l.length) { const y = birlestir(k); g.net[n] = y.net[n]; g.halka[n] = y.halka[n]; g.blok[n] = y.blok[n]; }
     });
     return Object.assign(g, { im: en.im, kose: en.kose, zayifBolum });
@@ -180,5 +192,5 @@
     o.noGor = n >= 0 && g.blok[n] > 0.9; o.noKesin = o.noGor && !/[ ?]/.test(o.noIz) && o.no === o.noIz; // bütün haneler göründü ve net
     return Object.assign(o, { cevaplar: [...bol.values()], bolumler: [...bol].map(([b, c]) => ({ ad: b, soru: c.length })), supheli: suph.length, suph: suph.map(([b, i]) => [ad.indexOf(b), i]), eksik: [...new Set(eksik)], isaret });
   }
-  globalThis.Kilit = { hazirla, kilitle, kendisi, ayniMi, birlestir, uzlastir, karar };
+  globalThis.Kilit = { hazirla, kilitle, kendisi, ayniMi, ayniKagit, birlestir, uzlastir, tutar, karar };
 })();

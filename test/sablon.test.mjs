@@ -78,3 +78,12 @@ test('silik işaretli numara sınıf ve şubeden seçilir, çelişkide uydurulma
   globalThis.NSR = { veri: () => ({}) }; await import('../src/tanit.js'); const T = globalThis.Tanit, l = [{ no: '707', ad: 'Ali Veli', sube: '10/K' }, { no: '70', ad: 'Can Su', sube: '9/A' }], kr = { no: '70', noIz: '707', noGor: true, noKesin: false, ad: '', sinif: '10', sube: 'K' };
   assert.equal(T.ogrenciBul(l, kr).og.no, '707'); assert.equal(T.ogrenciBul(l, { ...kr, sinif: '9', sube: 'A' }).og.no, '70'); assert.equal(T.ogrenciBul(l, { ...kr, sinif: '12' }).og, null);
 });
+// Aynı sınavda doğru cevaplar ortaktır: benzer cevaplı iki kâğıt tek kâğıtta erimesin (gerçek bir taramada 69 kâğıt 3'e inmişti)
+test('cevapları neredeyse aynı iki öğrenci karışmaz, aynı kâğıdın iki karesi birleşir', async () => {
+  await import('../src/akis.js');
+  const tcsiz = (no) => kisi(no, 0).filter(([a]) => a.tur !== 'tc'), K1 = [[190, 120], [1330, 170], [1290, 1850], [120, 1800]], K2 = [[150, 200], [1300, 130], [1380, 1790], [180, 1860]], oku = (no, k) => L.kilitle(F, foto(doldur(tcsiz(no)), k));
+  const A = oku(4152, K1), A2 = oku(4152, K2), B = oku(286, K1), no = (g) => L.karar(F, g).no;
+  assert.ok(L.ayniMi(A, B) >= 0.5, 'cevaplar gerçekten benzer olmalı'); assert.ok(L.ayniKagit(F, A, B, [no(A), no(B)]) < 0.5); assert.ok(L.ayniKagit(F, A, B) < 0.5); assert.ok(L.ayniKagit(F, A, A2, [no(A), no(A2)]) >= 0.5);
+  const h = globalThis.Akis.kur({ adet: 0, formlar: () => [F], kimMi: () => true, yaz: () => {}, degisti: () => {} }); await h.hazirla();
+  for (const g of [A, B, A2]) h.topla(null, { id: F.sablon.id, g }); assert.equal(h.kagitlar.length, 3, 'dosyadan gelen her sayfa ayrı kâğıttır');
+});
