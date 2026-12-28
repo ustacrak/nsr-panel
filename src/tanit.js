@@ -1,5 +1,5 @@
 /* Yeni optik formu tanıtma sihirbazı ve tanıtılmış formların saklanması. globalThis.Tanit.
-   veri.sablonlar: [{id, ad, w, h, ref (düz gri JPEG, base64), alanlar}] */
+   veri.sablonlar: [{id, ad, w, h, ref (düz gri JPEG, base64), alanlar, qr?: {kalip, yer} (yayinqr.js)}] */
 (function () {
   'use strict';
   const S = globalThis.Sablon, L = globalThis.Kilit, N = () => globalThis.NSR, h = (...a) => N().h(...a);
@@ -55,7 +55,7 @@
     let x;
     try { x = await incele(ham); } catch (e) { console.warn(e); const ref = S.hazirla(ham); x = { im: ref, bolumler: [] }; }
     if (w !== ben) return; // bu arada vazgeçildi
-    Object.assign(ben, { ref: x.im, resim: griTuval(x.im), bolumler: x.bolumler, kip: x.bolumler.length ? 'sec' : 'ciz', onizleme: null });
+    Object.assign(ben, { ref: x.im, qr: x.qr || null, resim: griTuval(x.im), bolumler: x.bolumler, kip: x.bolumler.length ? 'sec' : 'ciz', onizleme: null });
     if (N().yol().ekran === 'form') N().ciz();
   }
   const dersler = () => w.bolumler.filter((a) => a.tur === 'cevap');
@@ -200,6 +200,7 @@
     const u = new Uint8Array(await b.arrayBuffer()); let s = '';
     for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
     const y = { id: globalThis.Motor.kimlik(), ad, w: w.ref.w, h: w.ref.h, ref: btoa(s), alanlar: alanlar().map((a) => { const b = Object.assign({}, a), y = (v) => Math.round(v * 100) / 100; delete b.kutu; delete b.baska; b.kose = a.kose.map((k) => k.map(y)); for (const k of ['x0', 'y0', 'x1', 'y1', 'r', 'rw', 'rh']) b[k] = y(b[k]); return b; }) };
+    if (w.qr) y.qr = w.qr; // formun üstündeki karekodun kalıbı: kamera formu buradan daha çabuk tanır
     (veri.sablonlar = veri.sablonlar || []).push(y);
     const bitti = w.bitti; w = null;
     N().degisti(); N().git('tara');

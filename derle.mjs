@@ -48,6 +48,7 @@ const kendi = {
   ISCI: kacis(oku('isci.js'), 'script'),
   DUZELT: kacis(oku('duzelt.js'), 'script'),
   KAGIT: kacis(oku('kagit.js'), 'script'),
+  YAYINQR: kacis(oku('yayinqr.js'), 'script'),
   PDF: kacis(oku('pdf.js'), 'script'),
   OKUYUCU: kacis(oku('okuyucu.js'), 'script'),
   KATILIM: kacis(oku('katilim.js'), 'script'),

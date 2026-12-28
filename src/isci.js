@@ -2,10 +2,10 @@
    Birkaç işçi aynı anda çalışır (akis.js). İşçi açılamazsa (IsciKur) aynı kod ana iş parçacığında çalışır.
    gelen: {tur: 'form', sablon, ref} | {tur: 'formlar', idler} | {tur: 'kare', r: gri {g, w, h}, once: 'form'|'qr', yalniz, tek} | {tur: 'oku', is} | {tur: 'incele', resim (gri)} | {tur: 'paketle', r, kalite}
    Başka cihaza yardım (ag.js): kare 'jpeg' olarak gelir, sikistir verilirse yanıttaki resimler de JPEG döner.
-   giden: {tip: 'form', id, g: Kilit gözlemi} | {tip: 'qr', kod, kose} | {tip: 'okuma', okuma, duz} | {tip: 'bolge', im, bolumler: [alan], r} | {tip: 'hata', kod, ileti, puan} */
+   giden: {tip: 'form', id, g: Kilit gözlemi} | {tip: 'qr', kod, kose} | {tip: 'okuma', okuma, duz} | {tip: 'bolge', im, bolumler: [alan], r, qr: {kalip, yer} | null} | {tip: 'hata', kod, ileti, puan} */
 (function () {
   'use strict';
-  const O = globalThis.Okuyucu, S = globalThis.Sablon, K = globalThis.Kagit, L = globalThis.Kilit;
+  const O = globalThis.Okuyucu, S = globalThis.Sablon, K = globalThis.Kagit, L = globalThis.Kilit, Y = globalThis.YayinQr;
   const DUZ = [1240, 1754];
   // Dosyadan gelen sayfanın ikinci karesi yok: aynı sayfa dört ayrı incelikte okunup birleştirilir [küçültme, yumuşatma]. Tek okumada
   // formun bir bölümü bir sıra kayık oturabiliyor; ötekiler bunu ezer. Siyah-beyaz (1 bit) taramada gri ton yoktur, kenarlar tırtıklıdır: yumuşatılır.
@@ -23,13 +23,24 @@
   function kur(gonder) {
     const F = new Map(); let son = null;
     let iz = null, iyi = 0; // son okunan formun yeri: sıradaki karede kâğıt büyük olasılıkla oradadır. iyi: bu ışıkta ulaşılan uyum
+    // Yayınevi karekodu: form henüz belli değilken karede aranır, uyan formlar önce denenir (ipucu; desen uymazsa hepsine dönülür). qrIp: bu kâğıt için adaylar (form oturunca silinir), qrBekle: panelin kendi kâğıdı görülünce atlanacak kare sayısı
+    let qrIp = null, qrBekle = 0;
+    const KAMERA_QR = 1250; // kamerada karekod penceresinin en uzun kenarı: karekodun modülü en az ~3 piksel kalmalı (küçültme okumayı bozuyor); 1500'lük karede pencere zaten bu kadar
+    function qrAday(r, tek) {
+      const l = [...F].map(([id, f]) => ({ id, qr: f.sablon.qr })).filter((x) => x.qr);
+      if (!l.length) return null;
+      if (!tek) { if (qrIp) return qrIp; if (qrBekle > 0) { qrBekle--; return null; } }
+      const q = Y.bul(r, { boy: tek ? 1600 : KAMERA_QR, en: tek ? 4 : 2, yerler: [...F.values()].filter((f) => f.sablon.qr && f.sablon.qr.yer).map((f) => { const y = f.sablon.qr.yer; return [(y[0] + y[2]) / 2 / f.sablon.w, (y[1] + y[3]) / 2 / f.sablon.h]; }) }), a = q && !q.panel ? Y.adaylar(l, q.metin) : [];
+      qrIp = a.length ? a : null; if (q && q.panel) qrBekle = 4; // panelin kendi kâğıdı: birkaç kare boyunca yayınevi karekodu aranmaz
+      return qrIp;
+    }
     // Tanınan formlardan hangisi: önce son görülen yer, tutmazsa ya da gevşek oturduysa baştan arama. esik: eldeki resim daha netse resim çıkarılmaz.
     // tek: arkası gelmeyecek fotoğraf; acele edilmez, bütün varsayımlar denenir
     function form(r, esik, tek) {
       if (tek) iz = null;
       if (tek) return sayfa(r);
       const ver = (id, g) => {
-        iz = { id, w: r.w, yer: g.yer }; iyi = Math.max(iyi * 0.997, g.uyum); son = null; sonIm = g.im;
+        iz = { id, w: r.w, yer: g.yer }; qrIp = null; iyi = Math.max(iyi * 0.997, g.uyum); son = null; sonIm = g.im;
         g.im = g.keskin * g.uyum * g.blok.reduce((t, v) => t + v, 0) > (esik || 0) ? sonIm() : null; return { tip: 'form', id, g };
       };
       let en = null, red = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: 0 };
@@ -39,21 +50,32 @@
         if (!g.neden) { if (!en || g.uyum > en[1].uyum) en = [iz.id, g]; }
         if (en) return ver(...en);
       }
-      const l = [...F].map(([id, f]) => ({ id, f, aday: globalThis.Oturt.adaylar(f, r) })).filter((x) => x.aday.length).sort((a, b) => b.aday[0].puan - a.aday[0].puan);
-      for (const x of l.slice(0, 2)) {
-        const g = L.kilitle(x.f, r, { aday: x.aday, hak: 3 });
-        if (!g.neden) { if (!en || g.uyum > en[1].uyum) en = [x.id, g]; if (g.zayif > globalThis.Oturt.SAGLAM) break; continue; }
-        if (g.puan > red.puan) red = { tip: 'hata', kod: g.neden, ileti: '', puan: g.puan };
-      }
+      const ip = qrAday(r, false);
+      const dene = (xs) => { // adayı olan formlardan en iyi ikisi; oturum sağlamsa true (daha fazla bakılmaz)
+        const l = xs.map(([id, f]) => ({ id, f, aday: globalThis.Oturt.adaylar(f, r) })).filter((x) => x.aday.length).sort((a, b) => b.aday[0].puan - a.aday[0].puan);
+        for (const x of l.slice(0, 2)) {
+          const g = L.kilitle(x.f, r, { aday: x.aday, hak: 3 });
+          if (!g.neden) { if (!en || g.uyum > en[1].uyum) en = [x.id, g]; if (g.zayif > globalThis.Oturt.SAGLAM) return true; continue; }
+          if (g.puan > red.puan) red = { tip: 'hata', kod: g.neden, ileti: '', puan: g.puan };
+        }
+        return false;
+      };
+      if (!(ip && dene(ip.map((id) => [id, F.get(id)]).filter((x) => x[1]))) ) dene(ip ? [...F].filter(([id]) => !ip.includes(id)) : [...F]);
+      if (!en && [...F.values()].some((f) => f.sablon.qr)) iz = null; // kâğıt gitti: sıradaki kâğıt karekoduyla yeniden aranır (düzeni aynı iki form eski izde karışırdı)
       return en ? ver(...en) : red;
     }
     function sayfa(r) {
       const l = [], red = { tip: 'hata', kod: 'FORM_YENI', ileti: '', puan: 0 }; let id = null;
       let deneme = 0;
+      const ip = qrAday(r, true);
       for (const [k, n] of ikiTonlu(r) ? YUMUSAK : INCELIK) {
         if (deneme++ === 4) { if (!l.length) break; if (!L.uzlastir(l).zayifBolum.length) break; }
         const q = yumusat(k > 1 ? S.kucult(r, k) : r, n), oran = r.w / q.w; let en = null;
-        for (const [no, f] of id ? [[id, F.get(id)]] : F) { const g = L.kilitle(f, q, { aday: globalThis.Oturt.adaylar(f, q, null, true) }); if (g.neden) { if (g.puan > red.puan) { red.kod = g.neden; red.puan = g.puan; } } else if (!en || g.uyum > en[1].uyum) en = [no, g]; }
+        const dene = (xs) => { for (const [no, f] of xs) { const g = L.kilitle(f, q, { aday: globalThis.Oturt.adaylar(f, q, null, true) }); if (g.neden) { if (g.puan > red.puan) { red.kod = g.neden; red.puan = g.puan; } } else if (!en || g.uyum > en[1].uyum) en = [no, g]; } };
+        if (id) dene([[id, F.get(id)]]); else { // karekodun işaret ettiği formlar önce; oturuş sağlam değilse (ya da hiç oturmadıysa) kalanlar da denenir
+          if (ip) dene(ip.map((n) => [n, F.get(n)]).filter((x) => x[1]));
+          if (!en || !ip || en[1].zayif <= globalThis.Oturt.SAGLAM) dene(ip ? [...F].filter(([n]) => !ip.includes(n)) : [...F]);
+        }
         if (!en) continue;
         id = en[0]; en[1].kose = en[1].kose.map(([x, y]) => [x * oran, y * oran]); l.push(en[1]);
       }
@@ -95,7 +117,8 @@
         if (m.tur === 'incele') {
           const B = globalThis.Bolge, x = B.incele(S.hazirla(m.resim)), l = x.bolumler.map(B.alan);
           l.forEach((a) => { if (a.satir === 10) a.ilk = B.ilkRakam(x.im, a); });
-          gonder({ tip: 'bolge', im: x.im, bolumler: l, r: x.r, duz: !!x.donusum });
+          let qr = null; try { const d = Y.bul(x.im, { boy: 1800, tam: true }), q = d || Y.bul(m.resim, { boy: 2400 }); qr = q && !q.panel ? Y.kayit({ metin: q.metin, yer: d ? q.yer : null }) : null; } catch (_) { /* karekod olmasa da form tanınır */ } // tanıtma tek seferlik: küçültmeden aranır. yer: yalnız düzleştirilmiş resimde bulunduysa (fotoğraf pikselinin formda anlamı yok)
+          gonder({ tip: 'bolge', im: x.im, bolumler: l, r: x.r, duz: !!x.donusum, qr });
         } else if (m.tur === 'form') { const f = S.yukle(m.sablon, m.ref); L.hazirla(f); F.set(m.sablon.id, f); } else if (m.tur === 'formlar') { for (const id of [...F.keys()]) if (!m.idler.includes(id)) F.delete(id); } else if (m.tur === 'kare') {
           son = null;
           let x = null;

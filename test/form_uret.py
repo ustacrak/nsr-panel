@@ -31,10 +31,15 @@ def tyt():  # Türk yayınevi tarzı: pembe, sol kenarda senkron, 1-9-0 sıralı
     return im, alan
 
 
+def qr_ciz(im, metin, x=6, y=10, boy=26):  # sol üste yayınevi karekodu (mm); her kâğıtta farklı seri
+    m = cv2.QRCodeEncoder.create().encode(metin); b = int(round(boy * PX)); m = cv2.resize(cv2.copyMakeBorder(m, 2, 2, 2, 2, cv2.BORDER_CONSTANT, value=255), (b, b), interpolation=cv2.INTER_NEAREST)
+    im[int(y * PX):int(y * PX) + b, int(x * PX):int(x * PX) + b] = m[..., None]
+
+
 if __name__ == '__main__':
     D, og = sys.argv[1], json.load(open(sys.argv[2], encoding='utf8')); rg = np.random.default_rng(3); im, alan = tyt(); dogru = []
     for n, o in enumerate(og):
-        k = im.copy(); c = {}
+        k = im.copy(); c = {}; qr_ciz(k, f'https://yayin.example/deneme/tyt/{48210 + n * 37}')
         def nokta(a, i, j): x, y, dx, dy, r = a['mm']; cv2.circle(k, (int((x + j * dx + rg.normal(0, .15)) * PX), int((y + i * dy + rg.normal(0, .12)) * PX)), int(r * rg.uniform(.8, 1) * PX), (int(rg.integers(40, 95)),) * 3, -1, cv2.LINE_AA)
         for a in alan:
             if a['tur'] == 'no': [nokta(a, int(x), j) for j, x in enumerate(o['no'])]

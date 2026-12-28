@@ -260,7 +260,7 @@
     if (!Y.yer.has(anahtar)) { if (Y.isciler.length < Math.max(1, isciSayisi())) Y.isciler.push(yardimIsci()); Y.yer.set(anahtar, { i: Y.isciler[Y.yer.size % Y.isciler.length], jpeg: null }); }
     const y = Y.yer.get(anahtar), i = y.i; Y.son = Date.now(); clearTimeout(Y.zm); Y.zm = setTimeout(birakIscileri, 90000);
     const is = async () => {
-      if (i.imza !== imza) { i.imza = imza; i.w.ver({ tur: 'formlar', idler: tumu.map((f) => f.id) }); for (const f of await Promise.all(tumu.map(TN.yukle))) i.w.ver({ tur: 'form', sablon: { id: f.sablon.id, ad: f.sablon.ad, w: f.sablon.w, h: f.sablon.h, alanlar: f.sablon.alanlar }, ref: { g: f.ref.g, w: f.ref.w, h: f.ref.h } }); }
+      if (i.imza !== imza) { i.imza = imza; i.w.ver({ tur: 'formlar', idler: tumu.map((f) => f.id) }); for (const f of await Promise.all(tumu.map(TN.yukle))) i.w.ver({ tur: 'form', sablon: { id: f.sablon.id, ad: f.sablon.ad, w: f.sablon.w, h: f.sablon.h, alanlar: f.sablon.alanlar, qr: f.sablon.qr }, ref: { g: f.ref.g, w: f.ref.w, h: f.ref.h } }); }
       if (x.tur === 'kare') { y.jpeg = x.jpeg; i.sahip = anahtar; Y.yapilan++; return i.sor({ tur: 'kare', jpeg: x.jpeg, once: x.once, esik: x.esik, sikistir: true }); }
       if (!y.jpeg) return null;
       if (x.tur === 'im') return i.sahip === anahtar ? i.sor({ tur: 'im', sikistir: true }) : null;
