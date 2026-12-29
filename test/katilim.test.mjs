@@ -54,12 +54,14 @@ test('kim girdi: yoklama, optik, çelişki ve elle düzeltme', () => {
   KT.elleYaz(o, A[0], null); assert.equal(g(A[0]), 'girdi', 'elle kayıt silinince yalnız optik kalır');
 });
 test('optik dosyası: sabit sütun, Türkçe karakter, geri okuma', () => {
-  const f = { sik: 5, bolumler: [{ ad: 'T', soru: 3 }, { ad: 'M', soru: 2 }] }, d = KT.VARSAYILAN();
+  const f = { sik: 5, bolumler: [{ ad: 'T', soru: 3 }, { ad: 'M', soru: 2 }] }, d = Object.assign(KT.VARSAYILAN(), { harf: 'tr' });
   const t = KT.txtYaz(d, f, [{ no: '45', ad: 'Şule Işık', sube: '11/Ç', optik: { k: 'B', c: ['A E', '*D'] } }]);
   assert.equal(t, '45        ŞULE IŞIK                11ÇB A E*D\r\n');
   assert.deepEqual(KT.txtOku(d, f, t), [{ no: '45', k: 'B', c: ['A E', '*D'] }]);
   assert.deepEqual([...KT.win1254('ŞİĞşığÇç')], [0xDE, 0xDD, 0xD0, 0xFE, 0xFD, 0xF0, 0xC7, 0xE7]);
   assert.equal(KT.cakisan(d, f), ''); d.alanlar[1].u = 30; assert.match(KT.cakisan(d, f), /üst üste/);
+  const y = KT.txtYaz(KT.VARSAYILAN(), f, [{ no: '45', ad: 'Şule Işık Çağrı Gökçe İpek Ünlü', sube: '11/A', optik: { k: 'B', c: ['A E', '*D'] } }]); // varsayılan: Türkçe harfsiz, sütun kaymaz
+  assert.equal(y, '45        SULE ISIK CAGRI GOKCE IPE11AB A E*D\r\n'); assert.ok(KT.win1254(y).every((x) => x < 128));
 });
 test('PDF: yazılan JPEG sayfalar aynen geri çıkar, JPEG olmayan PDF boş döner', () => {
   const j = [1, 2, 3].map((n) => { const b = new Uint8Array(20000).fill(n); b.set([0xFF, 0xD8, 0xFF]); return b; });

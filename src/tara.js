@@ -651,6 +651,7 @@
           h('table', { sinif: 'tablo' }, h('thead', null, h('tr', null, ['İşaretle', 'Alan', 'Baş.', 'Uz.'].map((x) => h('th', null, x)))), h('tbody', null, sabit, cevap)),
           kayan ? h('p', { sinif: 'uyari-yazi', role: 'status', 'data-test': 'oz-kayan' }, 'Üst üste binmesin diye kaydırdım: ' + kayan.ad.join(', ') + '. Okulizyon\'daki tanımı da yeni sayılara göre değiştir. ', h('button', { type: 'button', sinif: 'bag', 'data-test': 'oz-geri', onclick: () => { const e = JSON.parse(kayan.once); d.alanlar = e.alanlar; d.cevap = e.cevap; kayan = null; ciz(); } }, 'Geri al')) : null)),
         hata ? h('p', { sinif: 'hata-yazi', 'data-test': 'oz-hata' }, hata) : null,
+        N().alan('İsimlerdeki harfler', h('select', { value: d.harf || 'sade', 'data-test': 'oz-harf', onchange: (e) => { d.harf = e.target.value; ciz(); } }, h('option', { value: 'sade' }, 'Türkçe harfsiz (AYSE CELIK), her sistem okur'), h('option', { value: 'tr' }, 'Türkçe harfli (AYŞE ÇELİK)'))),
         l.length && !hata ? h('pre', { sinif: 'onizleme', 'data-test': 'oz-onizleme' }, KT.txtYaz(d, f, l.slice(0, 3), veri)) : null,
         h('p', { sinif: 'ipucu' }, 'Sonra Okulizyon: Sınav Yükleme → sınavı seç → optik formu seç → Dosyaları Seç → Gönder → Değerlendir. Yayınevi denemelerinde cevap anahtarı seçtiğin sınavla gelir, buraya eklemen gerekmez.')].filter(Boolean));
       if (odak) { const e = govde.querySelector('[data-test="' + odak + '"]'); if (e) e.focus({ preventScroll: true }); } if (govde.closest('dialog')) govde.closest('dialog').scrollTop = kay;

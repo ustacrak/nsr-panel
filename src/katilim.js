@@ -141,6 +141,9 @@
     return l.filter((x) => x.a !== ne && x.b !== eski.get(x.a)).sort((p, q) => p.b - q.b).map((x) => (x === cv ? 'Cevaplar' : ALANLAR[x.a]));
   }
   const buyuk = (s) => String(s).toLocaleUpperCase('tr');
+  // Türkçe harfsiz yazım: her kodlamada aynı bayttır. Windows-1254 dosyayı UTF-8 sanan sistem okuyamaz, UTF-8 dosyada da sütunlar bayt sayan sistemde kayar
+  const TR = { 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'Â': 'A', 'Î': 'I', 'Û': 'U' };
+  const sadeHarf = (s) => [...s].map((c) => TR[c] || (c.charCodeAt(0) < 127 ? c : ' ')).join('');
   // kisiler: [{no, ad, sube, optik}] (optiği olanlar) → metin (CRLF)
   // veri verilirse kodlanmamış T.C. saklanandan tamamlanır
   function txtYaz(duzen, form, kisiler, veri) {
@@ -151,7 +154,7 @@
       deger.tc = globalThis.TcKimlik.tcsi(veri, x.no, b.tc);
       const satir = [];
       const koy = (b, u, v) => { for (let i = 0; i < u; i++) satir[b - 1 + i] = v[i] || ' '; };
-      for (const f of duzen.alanlar) if (f.u > 0) koy(f.b, f.u, String(deger[f.a]));
+      for (const f of duzen.alanlar) if (f.u > 0) koy(f.b, f.u, duzen.harf === 'tr' ? String(deger[f.a]) : sadeHarf(String(deger[f.a])));
       let c = duzen.cevap;
       form.bolumler.forEach((s, i) => { koy(c, s.soru, x.optik.c[i] || ''); c += s.soru; });
       return Array.from(satir, (c) => c || ' ').join('');

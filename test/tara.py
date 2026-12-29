@@ -93,6 +93,7 @@ with sync_playwright() as p:
     bek = {no: (kt, ''.join(c)) for no, kt, c in cevap}
     k('Okulizyon TXT: satır sayısı, sabit genişlik', len(satir) == len(op) and {len(s) for s in satir} == {40 + 125}, [len(s) for s in satir])
     k('Okulizyon TXT: no, sınıf, şube, kitapçık, cevaplar yerinde', all((s[38], s[40:165]) == bek[s[:10].strip()] and s[35:37].strip().isdigit() and s[37].isalpha() for s in satir), satir[:2])
+    k('Okulizyon TXT: varsayılan yazım her kodlamada okunur (yalnız ASCII)', max(txt) < 128, max(txt))
     # Aynı dosya geri yüklenince (okulun optik okuyucusu gibi) aynı sonuç
     pg.set_input_files(T('optik-txt'), str(CIKTI / 'okulizyon.txt')); pg.click(T('pencere-tamam')); expect(pg.locator('#toast')).to_contain_text(f'{len(satir)} öğrencinin optiği')
 
