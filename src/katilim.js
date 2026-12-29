@@ -110,7 +110,8 @@
   }
 
   // ---------- optik dosyası (.txt): sabit sütunlu, Okulizyon ve optik okuyucu programları ----------
-  const ALANLAR = { no: 'Öğrenci no', ad: 'Ad soyad', sinif: 'Sınıf', sube: 'Şube', kitapcik: 'Kitapçık türü', tc: 'T.C. kimlik no', alan: 'Alan', oturum: 'Oturum', grup: 'Grup no' };
+  // Adlar Okulizyon'un "Optik Form" penceresindekiyle aynı (29 Ara 2026 ekran görüntüsü). "Sınıf" kutusu sınıf ve şubeyi birlikte ister, bizde ayrıdır: Sınıf-Sınıf ve Sınıf-Şube
+  const ALANLAR = { no: 'Öğrenci No', ad: 'Ad, Soyad', sinif: 'Sınıf-Sınıf', sube: 'Sınıf-Şube', kitapcik: 'Kitapçık', tc: 'T.C.Kimlik Nu.', alan: 'Alan', oturum: 'Oturum', grup: 'Grup no' };
   const EK = ['tc', 'alan', 'oturum', 'grup']; // formda varsa; uzunluğu 0 olan dosyaya yazılmaz
   const VARSAYILAN = () => ({ alanlar: [{ a: 'no', b: 1, u: 10 }, { a: 'ad', b: 11, u: 25 }, { a: 'sinif', b: 36, u: 2 }, { a: 'sube', b: 38, u: 1 }, { a: 'kitapcik', b: 39, u: 1 }].concat(EK.map((a) => ({ a, b: 1, u: 0 }))), cevap: 41 });
   const duzenTamamla = (d) => { for (const a of EK) if (!d.alanlar.some((x) => x.a === a)) d.alanlar.push({ a, b: 1, u: 0 }); return d; };
@@ -118,7 +119,7 @@
   function duzenTablosu(duzen, form) {
     const l = duzen.alanlar.filter((x) => x.u > 0).map((x) => ({ ad: ALANLAR[x.a], b: x.b, u: x.u }));
     let b = duzen.cevap;
-    for (const x of form.bolumler) { l.push({ ad: x.ad, b, u: x.soru }); b += x.soru; }
+    form.bolumler.forEach((x, i) => { l.push({ ad: 'Test-' + (i + 1) + ' (' + x.ad + ')', b, u: x.soru }); b += x.soru; });
     return l;
   }
   function cakisan(duzen, form) { // üst üste binen alan var mı

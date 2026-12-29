@@ -77,7 +77,7 @@ test('eski yerleşimin kâğıdı reddedilir; baskı kaydı en çok 5 tutulur', 
 test('sütun düzeni: binen alanlar kendiliğinden kayar, sıra korunur, yeni alan boş yere girer', () => {
   const f = { bolumler: [{ ad: 'X', soru: 40 }, { ad: 'Y', soru: 40 }] }, bas = (d) => Object.fromEntries(d.alanlar.filter((x) => x.u).map((x) => [x.a, x.b]).concat([['cevap', d.cevap]]));
   const d = KT.VARSAYILAN(); d.alanlar.find((x) => x.a === 'ad').u = 30;
-  assert.deepEqual(KT.duzenYerlestir(d, f, 'ad'), ['Sınıf', 'Şube', 'Kitapçık türü', 'Cevaplar']); assert.deepEqual(bas(d), { no: 1, ad: 11, sinif: 41, sube: 43, kitapcik: 44, cevap: 45 }); assert.equal(KT.cakisan(d, f), '');
+  assert.deepEqual(KT.duzenYerlestir(d, f, 'ad'), ['Sınıf-Sınıf', 'Sınıf-Şube', 'Kitapçık', 'Cevaplar']); assert.deepEqual(bas(d), { no: 1, ad: 11, sinif: 41, sube: 43, kitapcik: 44, cevap: 45 }); assert.equal(KT.cakisan(d, f), '');
   d.alanlar.find((x) => x.a === 'tc').u = 11; assert.deepEqual(KT.duzenYerlestir(d, f, 'tc', true), ['Cevaplar']); assert.equal(bas(d).tc, 45); assert.equal(d.cevap, 56);
   d.cevap = 100; d.alanlar.find((x) => x.a === 'grup').u = 3; assert.deepEqual(KT.duzenYerlestir(d, f, 'grup', true), []); assert.equal(bas(d).grup, 56);
   d.alanlar.find((x) => x.a === 'sube').b = 5; KT.duzenYerlestir(d, f, 'sube'); assert.equal(bas(d).sube, 5); assert.equal(KT.cakisan(d, f), '');

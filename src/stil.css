@@ -599,3 +599,4 @@ dialog.pencere:has(.sahip) { width: min(980px, calc(100vw - 24px)); }
 .bildirim-reddedildi, .bildirim-yok { border: 1px solid var(--hata-cizgi); background: var(--hata-acik); color: var(--hata); }
 .bildirim-bekliyor { border: 1px solid var(--uyari-cizgi); background: var(--uyari-acik); color: var(--uyari); }
 .oz-kimler { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--uyari-cizgi); border-radius: 6px; background: var(--uyari-acik); } .oz-kimler p { margin-bottom: 8px; } .oz-kimler .secenekler { margin: 0; }
+.oz-tik { width: 5.5em; text-align: center; color: var(--ikincil); } .oz-tik.var { color: var(--vurgu); font-weight: 700; }
