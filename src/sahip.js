@@ -15,10 +15,16 @@
   // Kâğıdın resmi: dokununca o yer büyür, bir daha dokununca eski hâli
   function resim(url) {
     if (!url) return h('p', { sinif: 'ikincil' }, 'Bu kâğıdın resmi yok.');
-    const im = h('img', { src: url, alt: 'Taranan kâğıt', draggable: 'false' }), kok = h('div', { sinif: 'sahip-resim', tabindex: '0', role: 'button', 'aria-label': 'Kâğıdı büyüt ya da küçült', 'data-test': 'sahip-resim' }, im);
+    const im = h('img', { src: url, alt: 'Taranan kâğıt', draggable: 'false' }), iz = h('span', { sinif: 'sahip-iz', hidden: true, 'aria-hidden': 'true' }), sar = h('div', { sinif: 'sahip-sar' }, im, iz), kok = h('div', { sinif: 'sahip-resim', tabindex: '0', role: 'button', 'aria-label': 'Kâğıdı büyüt ya da küçült', 'data-test': 'sahip-resim' }, sar);
     const cevir = (x, y) => { const b = kok.classList.toggle('buyuk'); if (b) { kok.scrollLeft = x * im.offsetWidth - kok.clientWidth / 2; kok.scrollTop = y * im.offsetHeight - kok.clientHeight / 2; } else kok.scrollTop = Math.max(0, y * im.offsetHeight - kok.clientHeight / 2); };
     im.addEventListener('click', (e) => { const k = im.getBoundingClientRect(); cevir((e.clientX - k.left) / k.width, (e.clientY - k.top) / k.height); });
-    kok.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cevir(0.3, 0.12); } });
+    kok.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === kok || e.key === ' ') { e.preventDefault(); cevir(0.3, 0.12); } });
+    // k: [x, y, w, h] oran. O satırı çerçeveler ve görünür yere kaydırır
+    kok.isaret = (k) => {
+      iz.hidden = false; iz.style.cssText = 'left:' + (k[0] * 100 - 0.5) + '%;top:' + (k[1] * 100 - 0.25) + '%;width:' + (k[2] * 100 + 1) + '%;height:' + (k[3] * 100 + 0.5) + '%';
+      const y = (k[1] + k[3] / 2) * im.offsetHeight - kok.clientHeight / 2, x = (k[0] + k[2] / 2) * im.offsetWidth - kok.clientWidth / 2;
+      try { kok.scrollTo({ top: Math.max(0, y), left: kok.classList.contains('buyuk') ? Math.max(0, x) : 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } catch (e) { kok.scrollTop = y; }
+    };
     return kok;
   }
   // Listede kâğıdın üst bölümü (elle yazılan ad ve numara orada); dokununca soru açılır
@@ -53,5 +59,5 @@
     if (url) URL.revokeObjectURL(url);
     if (yazilan) N().ciz();
   }
-  globalThis.Sahip = { ac, kucuk, puan };
+  globalThis.Sahip = { ac, kucuk, puan, resim };
 })();

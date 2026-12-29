@@ -63,6 +63,7 @@ const kendi = {
   TARA: kacis(oku('tara.js'), 'script'),
   TCKIMLIK: kacis(oku('tckimlik.js'), 'script'),
   SAHIP: kacis(oku('sahip.js'), 'script'),
+  RESIM: kacis(oku('resim.js'), 'script'),
   PAYLAS: kacis(oku('paylas.js'), 'script'),
   KATKI: kacis(oku('katki.js'), 'script'),
   BILDIRIM: kacis(oku('bildirim.js'), 'script'),

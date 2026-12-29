@@ -223,7 +223,7 @@
     try {
       const kim = A.k.merkez ? t.c : new DataView(b.buffer, b.byteOffset).getUint32(1), x = E.ac(new Uint8Array(await kripto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(5, 17) }, await isAnahtari(), b.subarray(17))));
       if (x.y !== undefined) { const s = bekleyen.get(x.i); if (s) { bekleyen.delete(x.i); s.coz(x.y); } return; }
-      let y; try { y = x.tur === 'resim' ? globalThis.Tara.sayfaVer(x.o, x.no) : await yardimEt(kim + ':' + x.s, x); } catch (e) { console.warn(e); y = null; }
+      let y; try { y = x.tur === 'resim' ? await globalThis.Tara.sayfaVer(x.o, x.no) : await yardimEt(kim + ':' + x.s, x); } catch (e) { console.warn(e); y = null; }
       isYolla(kim, { i: x.i, y: y || { tip: 'hata', kod: 'YOK' } });
     } catch (e) { console.warn(e); }
   }

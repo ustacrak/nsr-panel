@@ -464,6 +464,15 @@
     // Bu cihaza özgü küçük kayıtlar (eşitleme ayarı): klasöre yazılmaz, kopyalanan klasörle gitmez
     async ekOku(ad) { return idbOku(ad + ':' + yolBilgi.anahtar); },
     ekYaz(ad, v) { return idbIslem(ad + ':' + yolBilgi.anahtar, () => (v == null ? { sil: true } : { yaz: v })); },
+    // Bu cihazdaki ek kayıtların adları (ad, verilen önekle başlayanlar); değerler okunmaz
+    async ekAdlar(onek) {
+      const db = await dbAc(), son = ':' + yolBilgi.anahtar;
+      return new Promise((coz) => {
+        const l = [], i = db.transaction(DEPO, 'readonly').objectStore(DEPO).openKeyCursor(IDBKeyRange.bound(onek, onek + '\uffff'));
+        i.onsuccess = () => { const k = i.result; if (!k) { coz(l); return; } if (typeof k.key === 'string' && k.key.endsWith(son)) l.push(k.key.slice(0, -son.length)); k.continue(); };
+        i.onerror = () => coz(l);
+      });
+    },
     bekleyen() { return !!(S.R.tutamac && S.izinli && S.R.kirli); },
     dinle(f) { S.dinleyiciler.push(f); },
 
