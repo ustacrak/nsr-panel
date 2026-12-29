@@ -1,0 +1,23 @@
+{
+ "surum": "1.9.5",
+ "not": "Birden çok fotoğraf birlikte yükleniyor; yoklama listesinde kitapçık ve cevap sayısı da görünüyor",
+ "dosyalar": [
+  {
+   "yol": "NSR Panel.html",
+   "sha256": "f1b65c5b82d71d9bedd9e5bfbbd1ef7bcb41679cf6b141a4550899a0c575fa76"
+  },
+  {
+   "yol": "Sistem/KULLANIM.md",
+   "sha256": "33e5d777e2323244dfcd7c2ac08543e52e6b3a2ce6ba9ce5353686bbf733a14f"
+  },
+  {
+   "yol": "Sistem/surum.json",
+   "sha256": "6fac6298c8fe6c452f77fc7172c49b1a37d8dd5532d9e523777aaf65c011f016"
+  }
+ ],
+ "formlar": {
+  "yol": "formlar.json",
+  "sha256": "675b4e6079b3ff63a342b6a17c06015b4850a58a3316574fedecea901e72e827",
+  "adet": 0
+ }
+}
