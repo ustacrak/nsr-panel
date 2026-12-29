@@ -90,11 +90,18 @@
       else if (k) { durum = 'girdi'; neden = 'yoklama'; }
       return { no: a.no, ad: a.ad, sube: a.sube, sinavId: a.sinavId, salon, yerNo, durum, neden, optik: f || null };
     };
-    return y.atamalar.map((a) => kisi(a, salonAd.get(a.salonId) || '', a.yerNo)).concat((y.acikta || []).map((a) => kisi(a, '', '')));
+    const l = y.atamalar.map((a) => kisi(a, salonAd.get(a.salonId) || '', a.yerNo)).concat((y.acikta || []).map((a) => kisi(a, '', '')));
+    // bak: hocanın bakması gerekenler (yoklama çelişkisi, emin olunamayan soru, okunamayan kitapçık). Kitapçık, sınavda başkaları işaretlediyse aranır
+    const kitapcikli = new Set(l.filter((x) => x.optik && x.optik.k).map((x) => x.optik.sinavId || x.sinavId));
+    for (const x of l) {
+      x.bak = x.durum === 'belirsiz' ? [x.neden] : []; if (!x.optik) continue;
+      if (x.optik.s) x.bak.push(x.optik.s + ' soruya bak'); x.kitapsiz = !x.optik.k && kitapcikli.has(x.optik.sinavId || x.sinavId); if (x.kitapsiz) x.bak.push('Kitapçık türü okunmadı');
+    }
+    return l;
   }
   function ozet(l) {
-    const r = { girdi: 0, girmedi: 0, belirsiz: 0, bekliyor: 0, optik: 0 };
-    for (const x of l) { r[x.durum]++; if (x.optik) r.optik++; }
+    const r = { girdi: 0, girmedi: 0, belirsiz: 0, bekliyor: 0, optik: 0, bak: 0 };
+    for (const x of l) { r[x.durum]++; if (x.optik) r.optik++; if (x.bak.length) r.bak++; }
     return r;
   }
   function elleYaz(oturum, no, d) { // d: 'var' | 'yok' | null (elle kaydı sil)

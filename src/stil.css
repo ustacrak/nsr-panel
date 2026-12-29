@@ -543,7 +543,7 @@ dialog.pencere:has(.duzelt) { width: min(620px, calc(100vw - 24px)); }
 .ag-ekle canvas { display: block; width: min(240px, 70vw); height: auto; margin: 0 0 12px; border: 1px solid var(--cizgi); image-rendering: pixelated; }
 .ag-kod { font: 600 27px/1.2 Consolas, "Roboto Mono", monospace; letter-spacing: .04em; margin: 4px 0 14px; user-select: all; }
 .ag-video { display: block; width: 100%; max-height: 60vh; background: #000; border-radius: 6px; }
-.islem { display: flex; gap: 12px; align-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+:not(td).islem { display: flex; gap: 12px; align-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .toplu-ozet { border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); padding: 14px 16px; margin: 14px 0; }
 .toplu-ozet ul { margin: 6px 0 12px; padding-left: 18px; }
 .onay { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-weight: 600; }
@@ -598,3 +598,4 @@ dialog.pencere:has(.sahip) { width: min(980px, calc(100vw - 24px)); }
 .bildirim-onaylandi, .bildirim-cozuldu { border: 1px solid var(--vurgu-cizgi); background: var(--vurgu-acik); color: var(--vurgu); }
 .bildirim-reddedildi, .bildirim-yok { border: 1px solid var(--hata-cizgi); background: var(--hata-acik); color: var(--hata); }
 .bildirim-bekliyor { border: 1px solid var(--uyari-cizgi); background: var(--uyari-acik); color: var(--uyari); }
+.oz-kimler { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--uyari-cizgi); border-radius: 6px; background: var(--uyari-acik); } .oz-kimler p { margin-bottom: 8px; } .oz-kimler .secenekler { margin: 0; }

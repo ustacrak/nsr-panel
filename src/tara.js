@@ -551,7 +551,7 @@
   function katilimEkrani(id) {
     const veri = N().veri(), o = veri.oturumlar.find((x) => x.id === id);
     if (!o || !o.yerlesim) { N().git('sinavlar'); return null; }
-    const l = KT.liste(veri, o), oz = KT.ozet(l), s = suzgec[id] || (oz.belirsiz ? 'belirsiz' : oz.girmedi ? 'girmedi' : 'hepsi');
+    const l = KT.liste(veri, o), oz = KT.ozet(l), s = suzgec[id] || (oz.bak ? 'belirsiz' : oz.girmedi ? 'girmedi' : 'hepsi');
     const kok = h('section', { sinif: 'ekran', 'data-test': 'katilim' });
     const txt = h('input', { type: 'file', accept: '.txt,.dat', hidden: true, 'data-test': 'optik-txt', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) txtYukle(o, f); } });
     kok.append(h('a', { sinif: 'geri', href: '#/sonuc/' + id }, '← ' + o.sinavlar.map((x) => x.ad).join(' + ')),
@@ -561,22 +561,22 @@
         h('button', { type: 'button', sinif: 'dugme', 'data-test': 'okulizyon', onclick: () => okulizyon(o) }, 'Okulizyon dosyası'),
         h('button', { type: 'button', sinif: 'dugme', 'data-test': 'yoklama-excel', onclick: () => excel(o, l) }, 'Excel'),
         h('button', { type: 'button', sinif: 'dugme', onclick: () => txt.click() }, 'Optik okuyucu dosyası yükle'), txt)));
-    kok.append(h('div', { sinif: 'ozetler', role: 'tablist' }, [['girdi', oz.girdi], ['girmedi', oz.girmedi], ['belirsiz', oz.belirsiz], ['bekliyor', oz.bekliyor], ['hepsi', l.length]].map(([k, n]) => h('button', {
+    kok.append(h('div', { sinif: 'ozetler', role: 'tablist' }, [['girdi', oz.girdi], ['girmedi', oz.girmedi], ['belirsiz', oz.bak], ['bekliyor', oz.bekliyor], ['hepsi', l.length]].map(([k, n]) => h('button', {
       type: 'button', role: 'tab', 'aria-selected': String(s === k), sinif: 'ozet-kutu ' + k + (s === k ? ' secili' : ''), 'data-test': 'ozet-' + k, onclick: () => { suzgec[id] = k; N().ciz(); },
     }, h('b', null, String(n)), k === 'hepsi' ? 'Hepsi' : DURUM[k]))));
     const okunan = (o.yoklama || { salon: {} }).salon, dolu = o.yerlesim.salonlar.filter((x) => o.yerlesim.atamalar.some((a) => a.salonId === x.id));
     if (oz.optik) kok.append(h('p', { sinif: 'ikincil', 'data-test': 'optik-sayisi' }, oz.optik + ' optik okundu.'));
     kok.append(h('details', { sinif: 'katla', open: !Object.keys(okunan).length }, h('summary', null, 'Yoklama kâğıdı okunan salonlar: ' + dolu.filter((x) => okunan[x.id]).length + ' / ' + dolu.length),
       h('div', { sinif: 'secenekler katla-ic' }, dolu.map((x) => { const y = okunan[x.id]; return h('span', { sinif: 'rozet-salon' + (y ? (y.onay && !y.belirsiz ? ' tamam' : ' uyari') : ''), title: y ? (y.onay ? '' : 'Bitti kutusu işaretlenmemiş, herkes var sayıldı') : 'Okunmadı' }, x.ad + (y ? ' · ' + y.yok + ' yok' + (y.onay ? '' : ' (bitti işareti yok)') : '')); }))));
-    const g = s === 'hepsi' ? l : l.filter((x) => x.durum === s);
+    const g = s === 'hepsi' ? l : l.filter((x) => (s === 'belirsiz' ? x.bak.length : x.durum === s)); // bakılacak kişi ayrıca "Girdi"de de sayılır
     if (!g.length) { kok.append(h('p', { sinif: 'ipucu' }, 'Bu listede kimse yok.')); return kok; }
     const yaz = (no, d) => { KT.elleYaz(o, no, d); N().degisti(); N().ciz(); };
     kok.append(h('div', { sinif: 'tablo-kay', 'data-kay': 'katilim' }, h('table', { sinif: 'tablo ekran-tablo katilim-tablo' },
       h('thead', null, h('tr', null, ['No', 'Ad soyad', 'Şube', 'Salon / yer', 'Durum', ''].map((x) => h('th', null, x)))),
       h('tbody', null, g.map((x) => h('tr', { 'data-test': 'katilim-satir', 'data-no': x.no, 'data-durum': x.durum },
         h('td', null, x.no), h('td', null, x.ad), h('td', null, x.sube), h('td', null, x.salon + (x.yerNo ? ' / ' + x.yerNo : '')),
-        h('td', null, h('span', { sinif: 'durum-r ' + x.durum }, DURUM[x.durum]), x.durum === 'belirsiz' ? h('div', { sinif: 'ikincil' }, x.neden) : x.neden === 'elle' ? h('div', { sinif: 'ikincil' }, 'elle') : null,
-          x.optik ? h('button', { type: 'button', sinif: 'bag', 'data-test': 'cevaplar', onclick: () => cevapPenceresi(o, x) }, x.optik.s ? 'Optik: ' + x.optik.s + ' soruya bak' : 'Optik') : null),
+        h('td', null, h('span', { sinif: 'durum-r ' + x.durum }, DURUM[x.durum]), x.bak.length ? h('div', { sinif: 'uyari-yazi', 'data-test': 'bak-neden' }, x.bak.join(' · ')) : null, x.neden === 'elle' ? h('div', { sinif: 'ikincil' }, 'elle') : null,
+          x.optik ? h('button', { type: 'button', sinif: x.optik.s || x.kitapsiz ? 'dugme kucuk ana-dugme' : 'bag', 'data-test': 'cevaplar', onclick: () => cevapPenceresi(o, x) }, x.optik.s || x.kitapsiz ? 'Kontrol et' : 'Optik') : null),
         h('td', { sinif: 'islem' }, x.durum !== 'girdi' ? h('button', { type: 'button', sinif: 'dugme kucuk', 'data-test': 'girdi-yap', onclick: () => yaz(x.no, 'var') }, 'Girdi') : null,
           x.durum !== 'girmedi' ? h('button', { type: 'button', sinif: 'dugme kucuk', 'data-test': 'girmedi-yap', onclick: () => yaz(x.no, 'yok') }, 'Girmedi') : null,
           x.neden === 'elle' ? h('button', { type: 'button', sinif: 'bag', onclick: () => yaz(x.no, null) }, 'Geri al') : null)))))));
@@ -625,21 +625,26 @@
   }
   async function okulizyon(o) {
     const veri = N().veri(), d = KT.duzenTamamla(JSON.parse(JSON.stringify(veri.optikDuzen || KT.VARSAYILAN())));
-    let sid = o.sinavlar[0].id, acik = !veri.optikDuzen, kayan = null; // kayan: {ad: [kayan alanlar], once: önceki düzen}
+    let sid = o.sinavlar[0].id, acik = !veri.optikDuzen, kayan = null; const kimHepsi = new Set(); // kayan: {ad: [kayan alanlar], once: önceki düzen}
     const govde = h('div', { sinif: 'okulizyon' });
     const kisiler = () => KT.liste(veri, o).filter((x) => x.sinavId === sid && x.optik && x.durum !== 'girmedi');
     const ciz = () => {
       const f = N().formAl(formBul(o, sid)), l = kisiler(), hata = KT.cakisan(d, f);
-      const optiksiz = KT.liste(veri, o).filter((x) => x.sinavId === sid && !x.optik && x.durum === 'girdi').length, kitapsiz = l.some((x) => x.optik.k) ? l.filter((x) => !x.optik.k).length : 0;
+      const optiksiz = KT.liste(veri, o).filter((x) => x.sinavId === sid && !x.optik && x.durum === 'girdi'), kitapsiz = l.filter((x) => x.kitapsiz), suph = l.filter((x) => x.optik.s);
+      // Kim olduğu yazılır; dokununca o öğrencinin optiği açılır, dönünce burası yenilenir
+      const kimler = (kl, metin, test) => (kl.length ? h('div', { sinif: 'oz-kimler', 'data-test': test }, h('p', { sinif: 'uyari-yazi' }, metin), h('div', { sinif: 'secenekler' }, kl.slice(0, kimHepsi.has(test) ? kl.length : 8).map((x) => (x.optik ? h('button', { type: 'button', sinif: 'dugme kucuk', 'data-no': x.no, onclick: async () => { await cevapPenceresi(o, x); ciz(); } }, x.ad + ' · ' + x.sube + (test === 'oz-suph' ? ' · ' + x.optik.s + ' soru' : '')) : h('span', { sinif: 'rozet-salon uyari' }, x.ad + ' · ' + x.sube))),
+        kl.length > 8 && !kimHepsi.has(test) ? h('button', { type: 'button', sinif: 'bag', onclick: () => { kimHepsi.add(test); ciz(); } }, 'Hepsi (' + kl.length + ')') : null)) : null);
       const sayi = (v, yaz, t) => h('input', { type: 'number', min: 0, max: 999, value: String(v), 'data-test': t, 'aria-label': t, onchange: (e) => { const once = JSON.stringify(d), ne = t.replace(/^(bas|uzun)-/, ''), a0 = d.alanlar.find((x) => x.a === ne), yeniMi = !!a0 && !a0.u; yaz(Math.max(0, Number(e.target.value) || 0)); const l = KT.duzenYerlestir(d, f, ne, yeniMi && a0.u > 0); kayan = l.length ? { ad: l, once } : null; ciz(); } });
       const sabit = d.alanlar.map((a) => h('tr', null, h('td', null, KT.ALANLAR[a.a]), h('td', null, sayi(a.b, (v) => { a.b = v; }, 'bas-' + a.a)), h('td', null, sayi(a.u, (v) => { a.u = v; }, 'uzun-' + a.a))));
       const cevap = KT.duzenTablosu(d, f).slice(-f.bolumler.length).map((x, i) => h('tr', null, h('td', null, x.ad), h('td', null, i ? String(x.b) : sayi(d.cevap, (v) => { d.cevap = v; }, 'bas-cevap')), h('td', null, String(x.u))));
       const odak = govde.contains(document.activeElement) ? document.activeElement.dataset.test : '', kay = govde.closest('dialog') ? govde.closest('dialog').scrollTop : 0;
       govde.replaceChildren(...[
         sinavSec(o, sid, (v) => { sid = v; ciz(); }),
-        h('p', { 'data-test': 'oz-sayi' }, h('strong', null, l.length + ' öğrencinin optiği'), ' dosyaya yazılacak.', optiksiz ? h('span', { sinif: 'uyari-yazi' }, ' ' + optiksiz + ' kişi sınava girmiş görünüyor ama optiği yok.') : null),
+        h('p', { 'data-test': 'oz-sayi' }, h('strong', null, l.length + ' öğrencinin optiği'), ' dosyaya yazılacak.', null),
+        kimler(kitapsiz, kitapsiz.length + ' öğrencinin kitapçık türü okunmadı. Okulizyon cevap anahtarını buna göre seçer; dokun, kâğıda bakıp seç.', 'oz-kitapcik'),
+        kimler(suph, suph.length + ' öğrencide emin olamadığım sorular var. Dokun, kâğıda bakıp düzelt.', 'oz-suph'),
+        kimler(optiksiz, optiksiz.length + ' kişi sınava girmiş görünüyor ama optiği yok.', 'oz-optiksiz'),
         d.alanlar.some((a) => a.a === 'tc' && a.u) ? h('p', { sinif: 'ikincil', 'data-test': 'oz-tc' }, ((t) => t + ' öğrencinin T.C. numarası yazılacak' + (t < l.length ? ', ' + (l.length - t) + ' öğrencininki bilinmiyor.' : '.'))(l.filter((x) => globalThis.TcKimlik.tcsi(veri, x.no, (x.optik.b || {}).tc)).length)) : null,
-        kitapsiz ? h('p', { sinif: 'uyari-yazi', 'data-test': 'oz-kitapcik' }, kitapsiz + ' öğrencinin kitapçık türü okunmadı. Okulizyon doğru cevap anahtarını buna göre seçer, dosyayı vermeden önce düzelt.') : null,
         h('details', { sinif: 'katla', open: acik, 'data-test': 'oz-duzen', ontoggle: (e) => { if (e.target.isConnected) acik = e.target.open; } }, h('summary', null, 'Sütun düzeni (Okulizyon\'a bir kez tanıtılır)'), h('div', { sinif: 'katla-ic' },
           h('ol', { sinif: 'ikincil' }, h('li', null, 'Okulizyon\'da Sınav Yükleme sayfasını aç, "Optik form seçiniz" yanındaki + ile yeni form ekle.'), h('li', null, 'Aşağıdaki başlangıç ve uzunlukları oraya aynen yaz. Hazır bir formun varsa buradaki sayıları ona göre değiştir. Uzunluğu 0 olan alan dosyaya yazılmaz.')),
           h('table', { sinif: 'tablo' }, h('thead', null, h('tr', null, ['Alan', 'Başlangıç', 'Uzunluk'].map((x) => h('th', null, x)))), h('tbody', null, sabit, cevap)),

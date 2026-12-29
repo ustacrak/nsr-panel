@@ -82,3 +82,9 @@ test('sütun düzeni: binen alanlar kendiliğinden kayar, sıra korunur, yeni al
   d.cevap = 100; d.alanlar.find((x) => x.a === 'grup').u = 3; assert.deepEqual(KT.duzenYerlestir(d, f, 'grup', true), []); assert.equal(bas(d).grup, 56);
   d.alanlar.find((x) => x.a === 'sube').b = 5; KT.duzenYerlestir(d, f, 'sube'); assert.equal(bas(d).sube, 5); assert.equal(KT.cakisan(d, f), '');
 });
+test('bakılacaklar: emin olunamayan soru ve okunamayan kitapçık da sayılır, kişi yine "girdi"dir', () => {
+  const og = ['1', '2', '3', '4'].map((no) => ({ no, ad: 'O' + no, sube: '9/A' })), at = og.map((x, i) => ({ ...x, sinavId: 's', salonId: 'l', hucre: i, koltuk: 0, yerNo: i + 1 })), op = (k, s) => ({ sinavId: 's', k, c: ['AB'], s, q: [] });
+  const o = { id: 'o', sinavlar: [{ id: 's' }], yerlesim: { salonlar: [{ id: 'l', ad: 'L' }], atamalar: at, acikta: [] }, optik: { 1: op('A', 0), 2: op('B', 2), 3: op('', 0) } }, l = KT.liste({ ogrenciler: og, oturumlar: [o] }, o);
+  assert.deepEqual(l.slice(0, 3).map((x) => [x.durum, x.bak]), [['girdi', []], ['girdi', ['2 soruya bak']], ['girdi', ['Kitapçık türü okunmadı']]]); assert.equal(KT.ozet(l).bak, l.filter((x) => x.bak.length).length); assert.ok(l[2].kitapsiz);
+  o.optik[1].k = ''; o.optik[2].k = ''; assert.ok(!KT.liste({ ogrenciler: og, oturumlar: [o] }, o)[2].kitapsiz, 'kimse işaretlemediyse sınavda kitapçık yoktur');
+});
