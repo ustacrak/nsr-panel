@@ -515,6 +515,12 @@ select.dar { width: auto; }
 .kamera-ustu { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 dialog.pencere:has(.duzelt) { width: min(620px, calc(100vw - 24px)); }
 .duzelt .yan { margin-bottom: 4px; }
+dialog.pencere:has(.duzelt.kagitli) { width: min(1040px, calc(100vw - 24px)); }
+.duzelt.kagitli { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
+.d-kagit { position: sticky; top: 0; } .d-kagit > summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
+.d-kagit .sahip-resim { height: min(74vh, 760px); }
+.d-sag { min-width: 0; } .d-kagit-yok { margin: 0 0 8px; padding: 8px 10px; border: 1px dashed var(--cizgi); border-radius: 6px; }
+@media (max-width: 760px) { .duzelt.kagitli { grid-template-columns: minmax(0, 1fr); gap: 8px; } .d-kagit { z-index: 2; background: var(--yuzey); padding-bottom: 6px; } .d-kagit .sahip-resim { height: 30vh; } }
 .d-liste { max-height: 46vh; overflow: auto; margin: 10px 0; border: 1px solid var(--cizgi); border-radius: 6px; }
 .d-satir { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid var(--cizgi); }
 .d-satir:last-child { border-bottom: 0; }
@@ -564,7 +570,10 @@ dialog.pencere:has(.duzelt) { width: min(620px, calc(100vw - 24px)); }
 dialog.pencere:has(.sahip) { width: min(980px, calc(100vw - 24px)); }
 .sahip { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .sahip-resim { height: min(62vh, 620px); overflow: auto; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; cursor: zoom-in; overscroll-behavior: contain; }
-.sahip-resim img { display: block; width: 100%; height: auto; } .sahip-resim.buyuk { cursor: zoom-out; } .sahip-resim.buyuk img { width: 230%; max-width: none; }
+.sahip-sar { position: relative; width: 100%; } .sahip-resim.buyuk .sahip-sar { width: 230%; }
+.sahip-resim img { display: block; width: 100%; height: auto; } .sahip-resim.buyuk { cursor: zoom-out; }
+.sahip-iz { position: absolute; box-sizing: border-box; border: 2px solid var(--vurgu, #1565c0); background: color-mix(in srgb, var(--vurgu, #1565c0) 16%, transparent); border-radius: 4px; pointer-events: none; }
+.sahip-iz[hidden] { display: none; }
 .sahip-yan input { width: 100%; min-height: 44px; padding: 0 12px; margin-bottom: 10px; border: 1px solid var(--kenar); border-radius: 6px; background: var(--yuzey); }
 .sahip-liste { display: grid; gap: 6px; margin-bottom: 10px; max-height: min(42vh, 420px); overflow: auto; }
 .sahip-aday { display: flex; flex-direction: column; gap: 1px; padding: 9px 12px; text-align: left; border: 1px solid var(--kenar); border-radius: 6px; background: var(--yuzey); cursor: pointer; }

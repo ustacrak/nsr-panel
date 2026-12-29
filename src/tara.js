@@ -63,7 +63,7 @@
     else if (elleMi(s) || s.elle || (k.imza === imza && !(k.tamam && k.im))) return s;
     const degisti = k.imza !== imza; k.imza = imza;
     if (degisti) { if (T.toplu) { T.toplu.yerles.add(s); s.baslik = s.baslik || 'Optik'; } else yerlestir(s); }
-    if (k.im) { const im = k.im; k.im = null; s.resim = (im.jpeg ? Promise.resolve(im.jpeg) : jpeg(griTuval(im), 0.75)).then((j) => { s.jpeg = j; s.w = im.w; s.h = im.h; }); }
+    if (k.im) { const im = k.im; k.im = null; s.resim = (im.jpeg ? Promise.resolve(im.jpeg) : jpeg(griTuval(im), 0.75)).then((j) => { s.jpeg = j; s.w = im.w; s.h = im.h; resimEsitle(s); }); }
     if (yeni) duyur(s); else if (degisti) listeYenile();
     return s;
   }
@@ -78,8 +78,20 @@
     s.baslik = 'Kimin optiği?'; s.bekleyen = true;
     s.not = uyari || 'Formda ' + [kr.no && 'numara ' + kr.no, kr.ad && '"' + kr.ad + '"', kr.sinif && kr.sinif + (kr.sube ? '/' + kr.sube : '')].filter(Boolean).join(', ') + (kr.no || kr.ad ? ' okunuyor, listede bulamadım.' : 'numara ve isim işaretlenmemiş.');
   }
+  // Optiği öğrenciye yazılmış kâğıdın resmi bu cihazda saklanır (Resim); numara ya da resim değişince yenilenir, kayıt ve okuma beklemez
+  const resimKutular = (s, k) => k.c.map((c, b) => Array.from({ length: c.length }, (_, i) => s.kutu(b, i)));
+  function resimEsitle(s) {
+    const o = s.oturum && s.no && oturumlar().find((x) => x.id === s.oturum), k = o && o.optik && o.optik[s.no];
+    if (!s.jpeg || !s.w || !s.kutu || !k || s.bekleyen || (s.kagit && k.z !== s.kz) || (s._rk === s.oturum + '|' + s.no && s._rj === s.jpeg)) return;
+    const eski = s._rk; s._rk = s.oturum + '|' + s.no; s._rj = s.jpeg;
+    try {
+      globalThis.Resim.supur();
+      if (eski && eski !== s._rk) globalThis.Resim.sil(...eski.split('|'));
+      globalThis.Resim.yaz(s.oturum, s.no, { jpeg: s.jpeg, w: s.w, h: s.h, kutular: resimKutular(s, k) });
+    } catch (e) { console.debug(e); }
+  }
   // Bu kâğıdın daha önce yazdığı kaydı geri alır (numarası sonradan daha iyi okunduysa)
-  function birak(s) { const o = oturumlar().find((x) => x.id === s.oturum); if (o && o.optik && s.no && o.optik[s.no] && o.optik[s.no].z === s.kz) delete o.optik[s.no]; s.no = ''; }
+  function birak(s) { const o = oturumlar().find((x) => x.id === s.oturum); if (o && o.optik && s.no && o.optik[s.no] && o.optik[s.no].z === s.kz) { delete o.optik[s.no]; globalThis.Resim.sil(s.oturum, s.no); } s._rk = null; s.no = ''; }
   function ata(s, kisi, not, zorla) {
     const k = s.kagit, kr = k.kr, he = s.oturum && zorla ? { oturum: oturumlar().find((x) => x.id === s.oturum), sinav: null } : hedefi(kisi.no); if (!he || !he.oturum) return;
     he.sinav = he.sinav || he.oturum.sinavlar[0];
@@ -104,6 +116,7 @@
     const tcAyri = (!not || zorla) && globalThis.TcKimlik.ogren(N().veri(), kisi.no, kr.tc) === 'farkli';
     s.not = [bos ? bos + ' boş' : '', kr.supheli ? kr.supheli + ' soruya bak' : '', yarim.length ? yarim.join(', ') + (s.dosyadan ? ' net okunamadı, kâğıtla karşılaştır' : ' kareye sığmadı, yeniden göster') : '', baska ? 'formda ' + sb + ' yazıyor' : '', tcAyri ? 'T.C. numarası önceki kayıttan farklı' : '', not].filter(Boolean).join(' · ') || 'Tamam';
     s.tur = kr.supheli || yarim.length || not || tcAyri ? 'uyari' : 'tamam';
+    resimEsitle(s);
     N().degisti();
   }
   // Sahibi bulunamayan kâğıtlar sırayla gösterilir; ilk: önce bu kâğıt
@@ -194,6 +207,7 @@
         if (r.belirsiz || !r.onay) s.tur = 'uyari';
       } else { s.not = 'Optik' + (r.bos ? ' · ' + r.bos + ' boş' : '') + (r.supheli ? ' · ' + r.supheli + ' soruya bak' : ''); if (r.supheli) s.tur = 'uyari'; s.no = r.no; const kd = globalThis.Katilim.okumaIsi(N().veri(), k.kod); s.kutu = kd && ((b, i) => basiliKutu(kd.form, b, i)); }
       s.supheli = r.supheli || r.belirsiz || 0;
+      resimEsitle(s);
       N().degisti();
     } catch (e) {
       if (!e.kod) console.error(e);
@@ -389,7 +403,7 @@
     if (s.bekleyen) { s.bekleyen = true; s.ata = (kisi) => isle(s, { kod: y.kod }, kisi.no, o.okuma); }
     ekle(s); p.qrS = s; p.qrTamam = !s.supheli;
     duyur(s);
-    s.jpeg = o.duz.jpeg || await jpeg(rgbaTuval(o.duz), 0.82);
+    s.jpeg = o.duz.jpeg || await jpeg(rgbaTuval(o.duz), 0.82); resimEsitle(s);
   }
 
   // ---------- akan görüntü ----------
@@ -519,7 +533,7 @@
     if (!y) return;
     if (y.sil) { T.sayfalar.splice(T.sayfalar.indexOf(s), 1); sayfaUnut(s); } else {
       const og = N().veri().ogrenciler.find((x) => x.no === y.no);
-      s.no = y.no; s.supheli = 0; s.tur = 'tamam'; s.baslik = og.ad + ' · ' + og.sube; s.not = 'Elle düzeltildi'; s.elle = true;
+      s.no = y.no; s.supheli = 0; s.tur = 'tamam'; s.baslik = og.ad + ' · ' + og.sube; s.not = 'Elle düzeltildi'; s.elle = true; resimEsitle(s);
     }
     listeYenile();
   }
@@ -605,17 +619,21 @@
     return kok;
   }
   // Başka cihaz bu kâğıdın resmini istiyor
-  function sayfaVer(o, no) {
-    const s = T.sayfalar.find((x) => x.oturum === o && x.no === no && x.jpeg), ot = oturumlar().find((x) => x.id === o); if (!s || !s.kutu || !ot || !ot.optik || !ot.optik[no]) return null;
-    return { jpeg: s.jpeg, w: s.w, h: s.h, kutular: ot.optik[no].c.map((c, b) => Array.from({ length: c.length }, (_, i) => s.kutu(b, i))) };
+  async function sayfaVer(o, no) {
+    const s = T.sayfalar.find((x) => x.oturum === o && x.no === no && x.jpeg), ot = oturumlar().find((x) => x.id === o); if (!ot || !ot.optik || !ot.optik[no]) return null;
+    if (s && s.kutu) return { jpeg: s.jpeg, w: s.w, h: s.h, kutular: resimKutular(s, ot.optik[no]) };
+    const r = await globalThis.Resim.oku(o, no); return r ? { jpeg: r.jpeg, w: r.w, h: r.h, kutular: r.kutular } : null; // listede yoksa bu cihazda saklanan resim
   }
   // Başka cihazdan kayıt geldi: kamera açıkken yalnız liste yenilenir
   function uzaktan() { if (T.akis) listeYenile(); return !!T.akis; }
   const formBul = (o, sinavId) => o.sinavlar.find((s) => s.id === sinavId);
 
   async function cevapPenceresi(o, x) {
-    let s = T.sayfalar.find((y) => y.oturum === o.id && y.no === x.no);
-    if (!s) { const r = await globalThis.Ag.resimIste(o.id, x.no); if (r) s = { jpeg: r.jpeg, w: r.w, h: r.h, kutu: (b, i) => (r.kutular[b] || [])[i] }; } // kâğıt telefonda tarandıysa resmi oradan gelir
+    let s = T.sayfalar.find((y) => y.oturum === o.id && y.no === x.no && y.jpeg && y.kutu);
+    const sakli = (r) => ({ jpeg: r.jpeg, w: r.w, h: r.h, kutu: (b, i) => (r.kutular[b] || [])[i] });
+    globalThis.Resim.supur();
+    if (!s) { const r = await globalThis.Resim.oku(o.id, x.no); if (r) s = sakli(r); } // bu cihazda saklanan resim
+    if (!s) { const r = await globalThis.Ag.resimIste(o.id, x.no); if (r) s = sakli(r); } // kâğıt telefonda tarandıysa resmi oradan gelir
     if (o.optik[x.no] && await globalThis.Duzelt.ac(o, x.no, s)) N().ciz();
   }
 

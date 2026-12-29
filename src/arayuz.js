@@ -1964,7 +1964,7 @@
   async function hepsiniSil() {
     const ok = await soru('Her şey silinsin mi?', (globalThis.Ag.durum().acik ? 'Eşitlenen öbür cihazlardan da silinir. ' : '') + 'Bütün salonlar, öğrenciler ve sınavlar silinecek. Bu işlem geri alınamaz. Yedeğin varsa sonra geri yükleyebilirsin.', 'Her şeyi sil', true);
     if (!ok) return;
-    veri = M.bosVeri();
+    veri = M.bosVeri(); globalThis.Resim.hepsiniSil();
     ui.gerial = {}; ui.salonSec = {}; ui.secili = null; ui.secAcik = null; ui.ogrAra = ''; ui.ogrSube = '';
     degisti();
     git('sinavlar');
