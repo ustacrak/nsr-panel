@@ -52,7 +52,8 @@ with sync_playwright() as p:
         f, ses = {}, 0  # önemli olan ses: yanlış okunup "kontrol et" diye de işaretlenmeyen cevap
         for no, c in dogru.items():
             if no not in op: continue
-            y = [(b, i) for b, x in enumerate(c) for i, v in enumerate(x) if op[no]['c'][b][i:i + 1] != v]; f[no] = len(y); ses += len(set(y) - {tuple(q[:2]) for q in op[no].get('q') or []})
+            y = [(b, i) for b, x in enumerate(c) for i, v in enumerate(x) if op[no]['c'][b][i:i + 1] != v]; f[no] = len(y); sz = sorted(set(y) - {tuple(q[:2]) for q in op[no].get('q') or []}); ses += len(sz)
+            if sz: print('  işaretsiz:', no, 'kâğıt', (['panel'] * 3 + [f'p{i}' for i in range(99)])[([x[0] for x in panel] + [o['no'] for o in og]).index(no)], [(b, i + 1, c[b][i], op[no]['c'][b][i:i + 1]) for b, i in sz])
         print('  yanlış cevap', sum(f.values()), '/', 160 * len(f), '· işaretsiz', ses, '· bakılacak', sum(x['s'] for x in op.values())); k(tur + ': cevaplar doğru', ses <= 2 and sum(f.values()) <= (60 if tur == 'faks' else 5), (ses, {a: x for a, x in f.items() if x}))
         dr = {x['no']: x['durum'] for x in pg.evaluate("Katilim.liste(NSR.veri(), NSR.veri().oturumlar[0]).map((x) => ({ no: x.no, durum: x.durum }))")}; gelmedi = sorted(a for a, x in dr.items() if x == 'girmedi'); cel = [a for a in yok if a in dogru]
         k(tur + ': yoklama doğru', gelmedi == [a for a in yok if a not in cel], (sorted(set(yok) ^ set(gelmedi)), cel))

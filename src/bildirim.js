@@ -87,5 +87,10 @@
     if (!D.yuklu) yukle(); else yenile();
     return D.kap;
   };
-  globalThis.Bildirim = { bolum, yenile, onbir, adresVar: () => !!adres() };
+  // Google Form (surum.json "geri"): sunucu gerekmez, hoca yeni sekmede yazar. Bağlantıda SURUM yazan yere panel sürümü ve tarayıcı konur (formun "önceden doldurulmuş bağlantı"sı)
+  const geri = (document.querySelector('meta[name="nsr-geri"]') || {}).content || '';
+  const formBolumu = () => h('div', { sinif: 'blok' }, h('h2', null, 'Öneri ve sorun bildir'),
+    h('p', { sinif: 'ipucu' }, 'Bir şey yanlış çalışıyorsa ya da eksikse yaz. Açılan forma öğrenci adı, numarası ve T.C. kimlik numarası yazma.'),
+    h('a', { sinif: 'dugme', 'data-test': 'geri-form', target: '_blank', rel: 'noopener noreferrer', href: geri.replace('SURUM', encodeURIComponent(surum() + ' · ' + tarayici())) }, 'Formu aç'));
+  globalThis.Bildirim = { bolum: () => (/^https:\/\/(docs\.google\.com|forms\.gle)\//.test(geri) ? formBolumu() : bolum()), yenile, onbir, adresVar: () => !!adres() };
 })();

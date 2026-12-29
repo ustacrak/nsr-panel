@@ -25,6 +25,16 @@
     // Parçanın çevresi: bir bölge topluca zayıfsa oradaki yuvarlaklar başka satıra kaymış olabilir
     F.cevre = D.map((d) => { const l = []; let t = 0; D.forEach((e, z) => { const u = (d.x - e.x) ** 2 + (d.y - e.y) ** 2; if (u < 260 ** 2) { const g = Math.exp(-u / 24200) * e.ayirt; l.push(z, g); t += g; } }); for (let z = 1; z < l.length; z += 2) l[z] /= t; return l; });
     F.hucre = F.sablon.alanlar.map((a) => { const l = []; for (let i = 0; i < a.satir; i++) for (let j = 0; j < a.sutun; j++) { const [x, y] = S.merkez(a, i, j), es = []; let t = 0; D.forEach((d, z) => { const u = (d.x - x) ** 2 + (d.y - y) ** 2; if (u < (3 * yan) ** 2) { const g = Math.exp(-u / (2 * yan * yan)) * (0.1 + d.ayirt); es.push(z, g); t += g; } }); for (let z = 1; z < es.length; z += 2) es[z] /= t; l.push([x, y, es]); } return l; });
+    // Satır aralarının ortası (ilk satırın üstü ve son satırın altı dahil) ve şablondaki koyuluğu: oturuş yarım satır kaydıysa işaretler buraya düşer
+    F.ara = F.sablon.alanlar.map((a) => {
+      const l = []; if (a.satir < 3 || a.ters) return l; const W = F.es.w, H = F.es.h, g = F.es.g, q = yaricap(F);
+      for (let i = -1; i < a.satir; i++) for (let j = 0; j < a.sutun; j++) {
+        const p = S.merkez(a, Math.max(0, i), j), z = S.merkez(a, Math.max(0, i) + 1 < a.satir ? Math.max(0, i) + 1 : a.satir - 2, j), dy = Math.abs(z[1] - p[1]) / 2 * (i < 0 ? -1 : 1), dx = (z[0] - p[0]) / 2 * (i < 0 ? -1 : 1), x = p[0] + (i === a.satir - 1 ? -dx : dx), y = p[1] + dy;
+        let t = 0, n = 0; for (const [u, v] of HALKA) { const X = Math.round(x + u * q), Y = Math.round(y + v * q); if (X >= 0 && Y >= 0 && X < W && Y < H) { t += g[Y * W + X]; n++; } }
+        l.push([i, j, x, y, n ? 1 - t / n / 255 : 1]);
+      }
+      return l;
+    });
     return F.hucre;
   }
   const HALKA = [[0, 0]]; for (const [q, n] of [[0.38, 6], [0.7, 10]]) for (let i = 0; i < n; i++) HALKA.push([Math.cos(i / n * 6.2832 + q) * q, Math.sin(i / n * 6.2832 + q) * q]);
@@ -46,6 +56,15 @@
         for (const [p, k] of HALKA) { const u = c[0] + ax * p + bx * k - 0.5, z = c[1] + ay * p + by * k - 0.5; if (!(u >= 1 && z >= 1 && u < X && z < Y)) { t = NaN; break; } const e = u | 0, h = z | 0, fx = u - e, fy = z - h, j = h * w + e; t += (g[j] * (1 - fx) + g[j + 1] * fx) * (1 - fy) + (g[j + w] * (1 - fx) + g[j + w + 1] * fx) * fy; }
         v[i] = 1 - t / HALKA.length / 255; q[i] = t === t ? Math.max(0, Math.min(30, (iyi - 0.2) * 90, (cev - CEVRE) * 200)) : 0; hepsi++; if (q[i] > ESIK) { gor++; gorunen++; }
       });
+      // Aralıkta, iki yanındaki yuvarlaktan da koyu bir işaret: burada satırlar kaymış. O çevre bu karede görülmedi sayılır (kâğıt reddedilmez)
+      const S0 = al[n].sutun, kaydi = new Set();
+      for (const [i, j, x, y, taban] of F.ara[n]) {
+        const c = N(x, y), a = N(x + R, y), b = N(x, y + R); let t = 0;
+        for (const [p, k] of HALKA) { const u = Math.round(c[0] + (a[0] - c[0]) * p + (b[0] - c[0]) * k - 0.5), z = Math.round(c[1] + (a[1] - c[1]) * p + (b[1] - c[1]) * k - 0.5); if (u < 0 || z < 0 || u >= w || z >= r.h) { t = NaN; break; } t += g[z * w + u]; }
+        const d = 1 - t / HALKA.length / 255, ust = i >= 0 ? v[i * S0 + j] : 0, alt = i + 1 < al[n].satir ? v[(i + 1) * S0 + j] : 0;
+        if (d > 0.36 && d > taban + 0.22 && d > (ust || 0) + 0.12 && d > (alt || 0) + 0.12) for (let e = i - 1; e <= i + 2; e++) kaydi.add(e);
+      }
+      kaydi.forEach((e) => { for (let j = 0; j < S0; j++) if (e >= 0 && e < al[n].satir && q[e * S0 + j] > ESIK) { q[e * S0 + j] = 0; gor--; } });
       net.push(v); halka.push(q); blok.push(gor / l.length);
     });
     if (gorunen < hepsi * 0.25) return { neden: 'KAYIK', puan: s.puan };

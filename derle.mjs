@@ -39,7 +39,7 @@ for (const ad of kitaplikDosyalari) {
 
 const kacis = (kod, etiket) => kod.replace(new RegExp('</' + etiket, 'gi'), '<\\/' + etiket);
 const surum = JSON.parse(readFileSync(yolu('surum.json'), 'utf8'));
-let html = oku('index.html').replace('{{SURUM}}', surum.surum).replace('{{DEPO_ADI}}', surum.depo || '').replace('{{KATKI}}', surum.katki || '');
+let html = oku('index.html').replace('{{SURUM}}', surum.surum).replace('{{DEPO_ADI}}', surum.depo || '').replace('{{KATKI}}', surum.katki || '').replace('{{GERI}}', () => (surum.geri || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;'));
 const kendi = {
   STIL: kacis(oku('stil.css'), 'style'),
   XLSX: kacis(oku('xlsx.js'), 'script'),
@@ -79,8 +79,8 @@ for (const [ad, icerik] of Object.entries(kendi)) {
 }
 
 // Dışarı giden adres denetimi (kendi kodumuz, kitaplık hariç): yalnız XML ad alanı dizgileri ve yandaki Sistem/Kayit/sinav-kayit.txt.
-// raw.githubusercontent.com ve github.com: yalnız güncelleme. wa.me: yalnız "Paneli paylaş" düğmesine basılınca.
-const izinli = /^https?:\/\/(raw\.githubusercontent\.com|github\.com|wa\.me|schemas\.openxmlformats\.org|www\.w3\.org|purl\.org)[:\/]?/;
+// raw.githubusercontent.com ve github.com: yalnız güncelleme. wa.me ve Google Form (surum.json "geri"): yalnız düğmesine basılınca açılır.
+const izinli = /^https?:\/\/(raw\.githubusercontent\.com|github\.com|wa\.me|docs\.google\.com|forms\.gle|schemas\.openxmlformats\.org|www\.w3\.org|purl\.org)[:\/]?/;
 const adresler = [...new Set(html.match(/https?:\/\/[^\s"'`)<>\\]+/g) || [])];
 const kotu = adresler.filter((a) => !izinli.test(a) && a !== surum.katki); // katki: yalnız hoca "Gönder"e basınca
 if (kotu.length) { console.error('Dışarı adres bulundu:\n' + kotu.join('\n')); process.exit(1); }
