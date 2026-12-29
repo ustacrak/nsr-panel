@@ -58,6 +58,7 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 .geri:hover { text-decoration: underline; }
 .ikincil { color: var(--ikincil); font-size: 15px; }
 .ipucu { color: var(--ikincil); font-size: 15px; }
+.eylemler + .ipucu { margin-top: 10px; }
 .hata-yazi { color: var(--hata); font-weight: 600; }
 .uyari-yazi { color: var(--uyari); font-weight: 600; }
 .tamam-yazi { color: var(--vurgu); font-weight: 600; }
@@ -483,9 +484,16 @@ select.dar { width: auto; }
   .katilim-tablo tr { display: grid; grid-template-columns: 52px 1fr auto; padding: 10px 8px; border-bottom: 1px solid var(--cizgi); }
   .katilim-tablo tr:last-child { border-bottom: 0; }
   .ekran-tablo.katilim-tablo td { border: 0; padding: 2px 6px; }
-  .katilim-tablo td:nth-child(2) { font-weight: 600; }
-  .katilim-tablo td:nth-child(4), .katilim-tablo td:nth-child(5) { grid-column: 2; }
-  .katilim-tablo td:nth-child(6) { grid-column: 2 / -1; }
+  .katilim-tablo .k-ad { font-weight: 600; }
+  .katilim-tablo td:nth-child(3) { text-align: right; }
+  .katilim-tablo .k-cevap { grid-area: 2 / 2; }
+  .katilim-tablo .k-kitapcik { grid-area: 2 / 3; text-align: right; }
+  .katilim-tablo .k-salon { grid-area: 3 / 2; }
+  .katilim-tablo .k-alan { grid-area: 3 / 3; text-align: right; }
+  .katilim-tablo .k-tc { grid-area: 4 / 2 / auto / -1; }
+  .katilim-tablo .k-kitapcik:not(:empty)::before, .katilim-tablo .k-tc:not(:empty)::before { content: attr(data-baslik) ' '; color: var(--ikincil); }
+  .katilim-tablo .k-durum { grid-area: 5 / 2 / auto / -1; }
+  .katilim-tablo .islem { grid-area: 6 / 2 / auto / -1; }
   .menu-liste { max-width: calc(100vw - 24px); }
   .tasarimlar > div { flex-wrap: wrap; }
 }

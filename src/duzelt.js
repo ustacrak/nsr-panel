@@ -13,7 +13,7 @@
     // Kâğıdın bütünü: soruya gelince (odak ya da dokunma) o satır görünür yere kayar ve çerçevelenir
     const kagit = url ? globalThis.Sahip.resim(url) : null;
     const git = (b, i) => { const k = kagit && sayfa.kutu && sayfa.kutu(b, i); if (k) kagit.isaret(k); };
-    const kagitYok = h('p', { sinif: 'ikincil d-kagit-yok', 'data-test': 'd-kagit-yok' }, 'Bu kâğıdın resmi bu cihazda yok (başka cihazda okunmuş ya da resim saklanmadan silinmiş). Kâğıdı yeniden taratırsan burada görünür.');
+    const kagitYok = h('p', { sinif: 'ikincil d-kagit-yok', 'data-test': 'd-kagit-yok' }, 'Bu kâğıdın resmi bu cihazda yok: eski sürümle ya da başka cihazda okunmuş. Aynı PDF ya da fotoğrafı Tara ekranından bir kez daha yükle, kâğıt burada görünür. Elle düzelttiklerin değişmez.');
     const sol = kagit ? h('details', { sinif: 'd-kagit', open: true, 'data-test': 'd-kagit' }, h('summary', null, 'Kâğıdın tamamı'), kagit) : null;
     const kesit = (b, i) => { // kâğıttaki o satırın resmi
       const k = url && sayfa.kutu && sayfa.kutu(b, i);

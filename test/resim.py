@@ -75,5 +75,11 @@ with sync_playwright() as p:
     pg.screenshot(path=C / 'duzelt-telefon-koyu.png'); pg.locator('.d-satir').nth(10).locator('.d-sik').first.focus(); pg.wait_for_timeout(600); pg.screenshot(path=C / 'duzelt-telefon-soru.png')
     pg.click(T('pencere-iptal')) if pg.locator(T('pencere-iptal')).count() else pg.keyboard.press('Escape')
     pg.evaluate('Resim.hepsiniSil()'); pg.wait_for_timeout(400); pg.locator(T('cevaplar')).first.click(); pg.wait_for_selector(T('d-kagit-yok')); pg.wait_for_timeout(200)
-    k('resim yoksa sakin bir cümle çıkıyor', 'bu cihazda yok' in pg.inner_text(T('d-kagit-yok'))); pg.screenshot(path=C / 'duzelt-resimsiz.png'); b.close()
+    k('resim yoksa sakin bir cümle çıkıyor', 'bu cihazda yok' in pg.inner_text(T('d-kagit-yok'))); pg.screenshot(path=C / 'duzelt-resimsiz.png')
+    # resmi olmayan ve elle düzeltilmiş optik: aynı dosya yeniden yüklenince düzeltme kalır, kâğıt görünür
+    pg.locator('.d-satir').nth(3).locator('.d-sik:not([aria-pressed=true])').first.click(); pg.click(T('pencere-tamam')); pg.wait_for_timeout(300)
+    EL = "(() => { const o = NSR.veri().oturumlar[0].optik; return JSON.stringify(Object.keys(o).filter((n) => o[n].elle).map((n) => [n, o[n].k, o[n].c])); })()"
+    el = pg.evaluate(EL); pg.wait_for_timeout(1500); pg.reload(); pg.wait_for_selector('html[data-hazir]'); oku(pg); pg.wait_for_timeout(500); ad5 = pg.evaluate(OZ)[0]
+    k('elle düzeltilen optik yeniden yüklenince düzeltme kaldı', len(json.loads(el)) == 1 and pg.evaluate(EL) == el, el[:200])
+    k('elle düzeltilenin de resmi geldi', len(ad5) == 6 and f'resim|{oid}|{json.loads(el)[0][0]}' in ad5, ad5); b.close()
 k('konsol hatası yok', not konsol, konsol[:3]); sunucu.kapat(); print('Çıktılar:', C); sys.exit(0 if raporla({'t': S.liste}) else 1)

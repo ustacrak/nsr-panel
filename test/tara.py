@@ -82,6 +82,9 @@ with sync_playwright() as p:
     sat.locator(T('sayfa-duzelt')).click(); pg.click(T('d-sekme-0')); r = pg.locator(T('d-0-0')); k('düzeltmede kâğıttaki satır görünüyor', r.locator('.kesit').count() == 1); pg.wait_for_timeout(300); pg.screenshot(path=CIKTI / 'duzelt.png')
     hedef = 'B' if ilk[2][0][0] != 'B' else 'C'; r.locator('button', has_text=re.compile('^' + hedef + '$')).click(); pg.click(T('pencere-tamam')); pg.wait_for_timeout(900)
     y = oku()['optik'][ilk[0]]; k('düzeltme kaydedildi', y['c'][0][0] == hedef and y.get('elle') and y['s'] == 0, y['c'][0][:5]); ilk[2][0] = hedef + ilk[2][0][1:]
+    # aynı kâğıt yeniden yüklenince düzeltme kalır; açılamayan fotoğraf adıyla yazılır, ötekiler okunur
+    (CIKTI / 'bozuk-foto.jpg').write_bytes(b'bu bir resim degil'); pg.set_input_files(T('foto-dosya'), [resim[0], str(CIKTI / 'bozuk-foto.jpg'), resim[1]]); expect(pg.locator(T('ozet-kayip'))).to_contain_text('bozuk-foto.jpg', timeout=30000); pg.wait_for_timeout(900)
+    y2 = oku()['optik']; k('kendi formumuz yeniden yüklenince elle düzeltme kaldı', y2[ilk[0]]['c'] == ilk[2] and y2[ilk[0]].get('elle'), y2[ilk[0]]['c'][0][:5]); k('bozuk fotoğraf adıyla yazıldı, ötekiler okundu', '2 optik' in pg.inner_text(T('toplu-ozet')), pg.inner_text(T('toplu-ozet')))
 
     # Okulizyon dosyası
     pg.evaluate("location.hash = '#/katilim/tytoturum'"); pg.click(T('okulizyon')); pg.wait_for_selector(T('oz-onizleme')); pg.screenshot(path=CIKTI / 'okulizyon.png')

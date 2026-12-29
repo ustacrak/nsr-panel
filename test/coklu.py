@@ -2,7 +2,7 @@
 """Bir A4'e 2, 3, 4 optik uçtan uca: basılır (gerçek PDF), işaretlenir, kesilmeden taranır (düz, ters, yan) ve kesilip telefonla çekilir; hepsi doğru okunmalı.
   python test/coklu.py [çıktı] [tohum]     (playwright, poppler; CV_PYTHON: opencv'li python)
 """
-import json, os, random, subprocess, sys, tempfile
+import base64, json, os, random, subprocess, sys, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from ortak import BASLANGIC_JS, KOK, Sonuclar, Sunucu, raporla, sayfa_izle, tarayici_baslat
@@ -46,13 +46,16 @@ with sync_playwright() as p:
         bilgi = subprocess.run(['pdfinfo', C / f'b{n}.pdf'], capture_output=True, text=True).stdout; say = int(bilgi.split('Pages:')[1].split()[0]); k(f"{n}'li: yaprak sayısı tutuyor, taşan sayfa yok", say == yaprak + 3 and yaprak == -(-30 // n), (say, yaprak))
         hucre = pg.evaluate('(n) => { const k = Kagit.KUCUK[n]; return k.hucre.map(([x, y]) => [x, y, (k.yan ? 297 : 210) * k.olcek, (k.yan ? 210 : 297) * k.olcek, k.yan]); }', n); subprocess.run([PY, '-c', CV, str(KOK / 'test'), str(C), str(n), json.dumps(hucre), '7'], check=True); pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
         op = lambda: pg.evaluate('NSR.veri().oturumlar[0].optik || {}')
-        def oku(ad, dosyalar):
+        def oku(ad, dosyalar, yol='tarama-dosya'):
             pg.evaluate('NSR.veri().oturumlar[0].optik = {}'); pg.click(T('sekme-tara'))
             if pg.locator('text=Listeyi temizle').count(): pg.click('text=Listeyi temizle')
-            pg.evaluate("window.__oz = 0"); pg.set_input_files(T('tarama-dosya'), [str(x) for x in dosyalar]); pg.wait_for_selector(T('toplu-ozet'), timeout=90000); o = op()
+            pg.evaluate("window.__oz = 0"); 
+            if yol: pg.set_input_files(T(yol), [str(x) for x in dosyalar])
+            else: pg.evaluate("(l) => { l.forEach(([ad, b], i) => setTimeout(() => window.nsrDosya(ad, 'image/jpeg', 'data:image/jpeg;base64,' + b), i * 60)); }", [[x.name, base64.b64encode(x.read_bytes()).decode()] for x in dosyalar])
+            pg.wait_for_function('() => { const h = Tara._havuz(); return document.querySelector("[data-test=toplu-ozet]") && !document.querySelector("[data-test=islem]"); }', timeout=90000); pg.wait_for_timeout(700); pg.wait_for_function('() => !document.querySelector("[data-test=islem]")', timeout=90000); o = op()
             yanlis = {no: sum(a != b for x, y in zip(c, o[no]['c']) for a, b in zip(x, y)) + (kt != o[no]['k']) for no, (c, kt) in dogru.items() if no in o}; bakilacak = sum(x['s'] for x in o.values())
             k(f"{n}'li {ad}: {len(dogru)} formun hepsi doğru okundu", len(o) == len(dogru) and not any(yanlis.values()), (len(o), len(dogru), {a: x for a, x in yanlis.items() if x}, pg.inner_text(T('toplu-ozet'))[:200])); print(f"  {n}'li {ad}: {len(o)}/{len(dogru)} form, bakılacak {bakilacak}")
         for ad in ('duz', 'ters', 'yan'): oku('kesilmeden ' + ad, sorted(C.glob(f't{n}-{ad}-*.jpg')))
-        oku('kesilip telefonla', sorted(C.glob(f'f{n}-*.jpg'))); pg.screenshot(path=C / f'tara{n}.png'); ctx.close()
+        oku('kesilip telefonla, birlikte seçilen fotoğraflar', sorted(C.glob(f'f{n}-*.jpg')), 'foto-dosya'); oku('galeriden paylaşılan fotoğraflar (tek tek gelir)', sorted(C.glob(f'f{n}-*.jpg')), None); pg.screenshot(path=C / f'tara{n}.png'); ctx.close()
     b.close()
 k('konsol hatası yok', not konsol, konsol[:3]); sunucu.kapat(); print('Çıktılar:', C); sys.exit(0 if raporla({'t': S.liste}) else 1)

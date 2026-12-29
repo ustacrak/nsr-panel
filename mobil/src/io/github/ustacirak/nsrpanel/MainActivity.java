@@ -288,7 +288,16 @@ public class MainActivity extends Activity {
                 } else if (k.contains("/")) turler.add(k);
                 else hepsi = true;
             }
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            // Galeriler çoklu seçimi çoğu zaman desteklemez: fotoğrafta sistemin kendi seçicisi (Android 13+), ötekinde sistem dosya ekranı açılır
+            boolean coklu = p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE, resim = !hepsi && !turler.isEmpty();
+            for (String t : turler) if (!t.startsWith("image/")) resim = false;
+            if (coklu && resim && Build.VERSION.SDK_INT >= 33) {
+                try {
+                    startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*").putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit()), ISTEK_DOSYA);
+                    return true;
+                } catch (Exception ignored) { }
+            }
+            Intent i = new Intent(coklu ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_GET_CONTENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             if (hepsi || turler.isEmpty()) {
                 i.setType("*/*");
@@ -298,9 +307,9 @@ public class MainActivity extends Activity {
                 i.setType("*/*");
                 i.putExtra(Intent.EXTRA_MIME_TYPES, turler.toArray(new String[0]));
             }
-            if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            if (coklu) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             try {
-                startActivityForResult(Intent.createChooser(i, null), ISTEK_DOSYA);
+                startActivityForResult(coklu ? i : Intent.createChooser(i, null), ISTEK_DOSYA);
             } catch (Exception e) {
                 dosyaGeri = null;
                 cb.onReceiveValue(null);

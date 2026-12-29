@@ -42,8 +42,8 @@ Bu dördünde aynı şubeden olanlar yan yana gelmez.
 ## Yoklama
 1. Gözetmen, krokide gelmeyenin **yok** kutusunu karalar, bitince alttaki kutuyu da işaretler.
 2. **Tara** → **Kamerayı aç**, kâğıdı göster. Panel sınavı ve salonu QR'dan anlar, kendisi çeker. PDF ya da fotoğraf da yüklenir; `Dosyalar/Gelen` içine konan PDF kendiliğinden okunur.
-   - **Hepsini birden:** yoklama ve optikleri yazıcıya karışık koy, tek PDF tarat, **Tara** ekranına yükle. Panel hangisinin ne olduğunu ayırır, ters ve yan sayfaları düzeltir, boş sayfaları atlar. Bitince ne geldiğini, hangi salonun yoklamasının eksik olduğunu ve bakman gereken sayfa numaralarını yazar; **Okulizyon dosyası** düğmesi de oradadır. Gri ya da renkli, 200 dpi ve üstü tarama en iyisidir; siyah-beyaz tarama da okunur ama daha yavaştır.
-3. Sınav → **Yoklama ve optik**: kim girdi, kim girmedi. Emin olamadıklarını "Bakılacak" diye ayırır; elle düzeltirsin.
+   - **Hepsini birden:** yoklama ve optikleri yazıcıya karışık koy, tek PDF tarat, **Tara** ekranına yükle. Panel hangisinin ne olduğunu ayırır, ters ve yan sayfaları düzeltir, boş sayfaları atlar. Bitince ne geldiğini, hangi salonun yoklamasının eksik olduğunu ve bakman gereken sayfa numaralarını yazar; **Okulizyon dosyası** düğmesi de oradadır. **Fotoğrafları yükle** ile de birden çok kâğıt fotoğrafı birlikte seçilir; telefonda galeriden seçip **Paylaş → NSR Panel** de olur. Gri ya da renkli, 200 dpi ve üstü tarama en iyisidir; siyah-beyaz tarama da okunur ama daha yavaştır.
+3. Sınav → **Yoklama ve optik**: kim girdi, kim girmedi. Emin olamadıklarını "Bakılacak" diye ayırır; elle düzeltirsin. Optiği okunanın kitapçığı, alanı, işaretlediği ve boş bıraktığı soru sayısı da satırında yazar; **Optiği gör** kâğıdın kendisini açar.
 
 Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
 
