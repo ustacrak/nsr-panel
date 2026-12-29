@@ -57,7 +57,7 @@ Kâğıdı bastıktan sonra yer değiştirirsen krokiyi yeniden yazdır.
 - T.C. sütununa telefonunu yazan öğrenciyi panel ayırır. Bir kez doğru okunan T.C. o öğrenciye kaydedilir: sonra kodlamasa da Okulizyon dosyasına yazılır, kâğıdın kimin olduğunu bulmaya da yardım eder. Bu bilgi yalnız senin cihazlarında durur.
 
 ### Okuma hatasını düzeltme
-Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıttaki satırı görür, doğru şıkka dokunursun. Öğrenci numarası, kitapçık, T.C., sınıf/şube, alan, oturum da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.
+Tara listesinde **Düzelt** (şüpheli soru varsa **Kontrol et**), ya da Yoklama ve optik ekranında öğrencinin yanındaki **Optik**. Kâğıdın bütünü yanda durur, dokunduğun soru üstünde çerçevelenir; doğru şıkka dokunursun. Kâğıt resimleri yalnız o cihazda saklanır (en çok 600 kâğıt), yedeğe girmez. Öğrenci numarası, kitapçık, T.C., sınıf/şube, alan, oturum da değişir. Senin düzelttiğin kaydı kamera bir daha değiştirmez.
 
 ### Yayınevinin kendi optiği
 **ProNET YKS-1** hazır gelir, tanıtman gerekmez. Başka bir form için bir kez:

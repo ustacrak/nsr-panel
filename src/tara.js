@@ -641,6 +641,12 @@
   function sinavSec(o, secili, degis) {
     return o.sinavlar.length > 1 ? N().alan('Hangi sınav?', h('select', { value: secili, 'data-test': 'oz-sinav', onchange: (e) => degis(e.target.value) }, o.sinavlar.map((s) => h('option', { value: s.id }, s.ad)))) : null;
   }
+  // 12/C ile 12/Ç gibi, Türkçe harf kalkınca aynı olan şubeler → "12/C ve 12/Ç" ya da ''
+  function subeCakisir(l) {
+    const m = new Map(), sade = (x) => x.toLocaleUpperCase('tr').replace(/[ÇĞİÖŞÜ]/g, (c) => ({ 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U' })[c]);
+    for (const x of new Set(l.map((k) => M.subeDuzelt(k.sube)))) { const k = sade(x); if (m.has(k)) return m.get(k) + ' ve ' + x; m.set(k, x); }
+    return '';
+  }
   async function okulizyon(o) {
     const veri = N().veri(), d = KT.duzenTamamla(JSON.parse(JSON.stringify(veri.optikDuzen || KT.VARSAYILAN())));
     let sid = o.sinavlar[0].id, acik = !veri.optikDuzen, kayan = null; const kimHepsi = new Set(); // kayan: {ad: [kayan alanlar], once: önceki düzen}
@@ -670,6 +676,7 @@
           kayan ? h('p', { sinif: 'uyari-yazi', role: 'status', 'data-test': 'oz-kayan' }, 'Üst üste binmesin diye kaydırdım: ' + kayan.ad.join(', ') + '. Okulizyon\'daki tanımı da yeni sayılara göre değiştir. ', h('button', { type: 'button', sinif: 'bag', 'data-test': 'oz-geri', onclick: () => { const e = JSON.parse(kayan.once); d.alanlar = e.alanlar; d.cevap = e.cevap; kayan = null; ciz(); } }, 'Geri al')) : null)),
         hata ? h('p', { sinif: 'hata-yazi', 'data-test': 'oz-hata' }, hata) : null,
         N().alan('İsimlerdeki harfler', h('select', { value: d.harf || 'sade', 'data-test': 'oz-harf', onchange: (e) => { d.harf = e.target.value; ciz(); } }, h('option', { value: 'sade' }, 'Türkçe harfsiz (AYSE CELIK), her sistem okur'), h('option', { value: 'tr' }, 'Türkçe harfli (AYŞE ÇELİK)'))),
+        d.harf !== 'tr' && subeCakisir(l) ? h('p', { sinif: 'uyari-yazi', 'data-test': 'oz-sube' }, 'Okulda ' + subeCakisir(l) + ' şubeleri var; Türkçe harfsiz yazınca ikisi aynı görünür. Türkçe harfli seç.') : null,
         l.length && !hata ? h('pre', { sinif: 'onizleme', 'data-test': 'oz-onizleme' }, KT.txtYaz(d, f, l.slice(0, 3), veri)) : null,
         h('p', { sinif: 'ipucu' }, 'Sonra Okulizyon: Sınav Yükleme → sınavı seç → optik formu seç → Dosyaları Seç → Gönder → Değerlendir. Yayınevi denemelerinde cevap anahtarı seçtiğin sınavla gelir, buraya eklemen gerekmez.')].filter(Boolean));
       if (odak) { const e = govde.querySelector('[data-test="' + odak + '"]'); if (e) e.focus({ preventScroll: true }); } if (govde.closest('dialog')) govde.closest('dialog').scrollTop = kay;
